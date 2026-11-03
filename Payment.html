@@ -679,7 +679,9 @@ function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g,function(c){retur
 function dmy(s){ if(!s) return '—'; const p=String(s).slice(0,10).split('-'); return p.length===3? (p[2]+'-'+p[1]+'-'+p[0]) : s; }
 function todayISO(){ return new Date().toISOString().slice(0,10); }
 function chLabel(m){ const f=String(m.ChFrom||'').trim(), t=String(m.ChTo||'').trim();
-  if(f||t) return 'चै. '+(f||'?')+' – '+(t||'?'); return ''; }
+  if(f && t) return (f===t)?('चै. '+f):('चै. '+f+' – '+t);   // दोनों भरे व समान हों तो एक ही चैनेज
+  if(f||t) return 'चै. '+(f||t);                              // केवल एक चैनेज भरा → वही एक चैनेज
+  return ''; }
 function sideLabel(m){ return String(m.Side||'').trim(); }
 function measName(m){ const c=chLabel(m), d=String(m.Description||'').trim(), s=sideLabel(m);
   let base = c ? c + (s?' '+s:'') : (d||'नाप');
@@ -1631,7 +1633,9 @@ function viewMeas(){
 
 /* ---- नाप-लाइन के साझा सेल (विवरण · चैनेज · पक्ष · नग1 · नग2 · लं · चौ · ऊँ) ---- */
 function chRange(m){ const f=String(m.ChFrom||'').trim(), t=String(m.ChTo||'').trim();
-  if(!f && !t) return ''; return (f||'?')+' – '+(t||'?'); }
+  if(f && t) return (f===t)? f : (f+' – '+t);   // दोनों समान → एक चैनेज
+  if(f||t) return (f||t);                        // केवल एक चैनेज → वही
+  return ''; }
 function dimTd(v){ const s=String(v==null?'':v).trim(); return s===''?'<td class="c faint">—</td>':`<td class="c num">${qf(toNum(s))}</td>`; }
 function dimTd2(v){ const s=String(v==null?'':v).trim(); return s===''?'<td class="c faint">—</td>':`<td class="c num">${nf2(v)}</td>`; }
 function dimTdE(v,expr){ const e=String(expr==null?'':expr).trim();
@@ -1770,10 +1774,12 @@ function clearSancFilter(tbodyId, itemId){
   filterSancRows(tbodyId, itemId);
 }
 /* block2/block3 के लिए 3-बॉक्स खोज-टूलबार — विवरण / चैनेज / पक्ष (persist नहीं — DOM पर तुरंत filter) */
-function measSearchBar(tbId, count){
+function measSearchBar(tbId, count, sancList, itemId, selRef){
   if(count<2) return '';
   const inp=(sfx,ph)=>`<input id="${tbId}-${sfx}" class="inp" style="width:118px;font-size:12px;padding:4px 8px;margin-right:4px" placeholder="${ph}" onkeydown='if(event.key==="Enter"){event.preventDefault();filterMeasRows3(${JSON.stringify(tbId)})}'>`;
-  return inp('qd','🔍 विवरण')+inp('qc','🔍 चैनेज (से–तक)')+inp('qs','🔍 पक्ष')
+  // 🔗 निर्धारित नाप Reference dropdown — तीनों सेक्शन एक साथ फ़िल्टर (block ① वाले जैसा ही साझा चयन)
+  const ref=sancRefDropdown(itemId, sancList, selRef);
+  return ref+inp('qd','🔍 विवरण')+inp('qc','🔍 चैनेज (से–तक)')+inp('qs','🔍 पक्ष')
     +`<button class="btn btn-ghost btn-sm" style="margin-right:6px" onclick='filterMeasRows3(${JSON.stringify(tbId)})'>Search</button>`
     +`<button class="btn btn-ghost btn-sm" style="margin-right:6px" onclick='clearMeasRows3(${JSON.stringify(tbId)})'>Clear</button>`;
 }
@@ -1792,6 +1798,18 @@ function filterMeasRows3(tbId){
 function clearMeasRows3(tbId){
   ['qd','qc','qs'].forEach(sfx=>{ const el=document.getElementById(tbId+'-'+sfx); if(el) el.value=''; });
   filterMeasRows3(tbId);
+}
+/* 🔗 निर्धारित नाप Reference — किसी एक निर्धारित के सापेक्ष तीनों सेक्शन (①②③) एक साथ फ़िल्टर।
+   per-item चयन state.sancRefSel में; बदलने पर पूरा कार्ड re-render (totals भी उसी अनुसार)। */
+function setSancRef(itemId, ref){
+  if(!state.sancRefSel) state.sancRefSel={};
+  if(ref) state.sancRefSel[String(itemId)]=String(ref); else delete state.sancRefSel[String(itemId)];
+  render();
+}
+function sancRefDropdown(itemId, list, selected){
+  if(!list || !list.length) return '';
+  const opts=list.map(o=>`<option value="${esc(o.id)}" ${String(selected||'')===String(o.id)?'selected':''}>${esc(o.label)}</option>`).join('');
+  return `<select class="inp" style="min-width:200px;max-width:300px;font-size:12px;padding:4px 8px;margin-right:8px" title="किसी एक निर्धारित नाप के सापेक्ष ही तीनों सेक्शन (निर्धारित · भुगतान · Record) देखें" onchange='setSancRef(${JSON.stringify(String(itemId))}, this.value)'><option value="">🔗 सभी निर्धारित नाप</option>${opts}</select>`;
 }
 /* block2/block3 के Edit से संबंधित नाप builder खोलो + उस पंक्ति को scroll कर highlight करो */
 function editMeasInBuilder(measId){
@@ -1813,13 +1831,29 @@ function mbHighlightRow(measId){
 
 function itemMeasCard(it){
   const unit=esc(it.Unit||''), iid=JSON.stringify(it.ItemID);
-  const fEng=state.measEng, fBill=state.measBill, fRemark=state.measRemark||'', fWork=state.measWork||'', fBlk=state.measBlock||'all', filtered=!!(fEng||fBill||fRemark||fWork);
+  const fRef=(state.sancRefSel||{})[String(it.ItemID)]||'';
+  const fEng=state.measEng, fBill=state.measBill, fRemark=state.measRemark||'', fWork=state.measWork||'', fBlk=state.measBlock||'all';
+  let filtered=!!(fEng||fBill||fRemark||fWork);
   let sanc=sancMeasOfItem(it.ItemID), actual=actualMeasOfItem(it.ItemID);
   if(fEng){ sanc=sanc.filter(s=>String(s.Engineer||'').trim()===fEng); actual=actual.filter(a=>measEngineer(a)===fEng); }
   // 🏷 Remark श्रेणी फ़िल्टर — केवल उसी श्रेणी की नाप-लाइनें (Remark actual नाप पर होता है)
   if(fRemark){ actual=actual.filter(a=>String(a.Remark||'').trim()===fRemark); }
   // 🧱 कार्य फ़िल्टर — WorkName निर्धारित नाप पर; उसी कार्य के निर्धारित + उनसे जुड़ी actual नापें
   if(fWork){ sanc=sanc.filter(s=>String(s.WorkName||'').trim()===fWork); actual=actual.filter(a=>measWorkOf(a)===fWork); }
+  // 🔗 निर्धारित नाप Reference dropdown की सूची (ref फ़िल्टर लगने से पहले बनाओ ताकि पूरी सूची रहे)।
+  //    लेबल = विवरण · चैनेज · पक्ष (एक लाइन); केवल एक चैनेज वाली पंक्तियाँ सबसे नीचे चैनेज के बढ़ते क्रम में।
+  const _singleCh=(s)=>{ const ff=String(s.ChFrom||'').trim(), tt=String(s.ChTo||'').trim();
+    if(ff&&tt){ const f=chNum(s.ChFrom), t=chNum(s.ChTo); return (f!=null&&t!=null&&f===t); } return !!(ff||tt); };
+  const _chVal=(s)=>{ const f=chNum(s.ChFrom), t=chNum(s.ChTo); return f!=null?f:(t!=null?t:0); };
+  const _mkLabel=(s)=>[String(s.Description||'').trim(), chRange(s)?('चै. '+chRange(s)):'', sideLabel(s)].filter(Boolean).join(' · ')||'निर्धारित';
+  const _ranged=sanc.filter(s=>!_singleCh(s));
+  const _singles=sanc.filter(_singleCh).sort((a,b)=>_chVal(a)-_chVal(b));
+  const sancRefList = _ranged.concat(_singles).map(s=>({ id:s.MeasID, label:_mkLabel(s) }));
+  // चयन तभी मान्य जब वह मौजूदा सूची में हो (हटाया/फ़िल्टर-बाहर हुआ तो अपने-आप "सभी" जैसा) — कोई glitch न हो
+  const fRefOk=(fRef && sancRefList.some(o=>String(o.id)===String(fRef)))?fRef:'';
+  if(fRefOk) filtered=true;
+  // 🔗 चुने गए निर्धारित के सापेक्ष ही तीनों सेक्शन (①②③) — सभी पर एक साथ लागू
+  if(fRefOk){ sanc=sanc.filter(s=>String(s.MeasID)===fRefOk); actual=actual.filter(a=>String(a.SancRef||'')===fRefOk); }
   // बिल फ़िल्टर — इस आइटम में उस बिल का कोई भुगतान है?
   const detInBill=(m)=>detailsOf('MeasID',m.MeasID).filter(d=>!fBill || String(d.PayID)===String(fBill));
   if(filtered){
@@ -1866,7 +1900,7 @@ function itemMeasCard(it){
       </div></td></tr>`;
   }).join('');
   const sancSearch=sanc.length>1?`<input id="${sancTbId}-q" class="inp" style="width:140px;font-size:13px;padding:4px 8px;margin-right:4px" placeholder="🔍 पंक्ति खोजें..." value="${esc(sTerm)}" onkeydown='if(event.key==="Enter"){event.preventDefault();filterSancRows(${JSON.stringify(sancTbId)},${iid})}'> <button class="btn btn-ghost btn-sm" style="margin-right:6px" onclick='filterSancRows(${JSON.stringify(sancTbId)},${iid})'>Search</button><button class="btn btn-ghost btn-sm" style="margin-right:6px" onclick='clearSancFilter(${JSON.stringify(sancTbId)},${iid})'>Clear</button>`:'';
-  const sancBtn=`<div style="display:flex;align-items:center;gap:6px;flex-wrap:nowrap;margin-left:auto">${sancSearch}${sanc.length?`<button class="btn btn-ghost btn-sm" style="white-space:nowrap" title="अभी के ① निर्धारित नाप की एक अलग 'पूर्व निर्धारित' कॉपी बनाएँ — यह ऊपर अलग सेक्शन में दिखेगी (केवल देखने/तुलना हेतु)" onclick='savePresanc(${iid})'>📌 पूर्व सहेजें</button>`:''}${sanc.length>1?`<button class="btn btn-ghost btn-sm" style="white-space:nowrap" title="मैनुअल क्रम हटाकर पक्ष→चैनेज अनुसार स्वतः क्रम" onclick='autoArrangeSanc(${iid})'>↕ Auto</button>`:''}<button class="btn btn-primary btn-sm" style="white-space:nowrap" onclick='openSancBuilder(${iid})'><span class="ic">＋</span> Builder</button></div>`;
+  const sancBtn=`<div style="display:flex;align-items:center;gap:6px;flex-wrap:nowrap;margin-left:auto">${sancRefDropdown(it.ItemID, sancRefList, fRefOk)}${sancSearch}${sanc.length?`<button class="btn btn-ghost btn-sm" style="white-space:nowrap" title="अभी के ① निर्धारित नाप की एक अलग 'पूर्व निर्धारित' कॉपी बनाएँ — यह ऊपर अलग सेक्शन में दिखेगी (केवल देखने/तुलना हेतु)" onclick='savePresanc(${iid})'>📌 पूर्व निर्धारित सहेजें</button>`:''}${sanc.length>1?`<button class="btn btn-ghost btn-sm" style="white-space:nowrap" title="मैनुअल क्रम हटाकर पक्ष→चैनेज अनुसार स्वतः क्रम" onclick='autoArrangeSanc(${iid})'>↕ Auto</button>`:''}<button class="btn btn-primary btn-sm" style="white-space:nowrap" onclick='openSancBuilder(${iid})'><span class="ic">＋</span> Builder</button></div>`;
   const block1=blockTable('① निर्धारित नाप (स्वीकृति के अनुसार)', `स्वीकृत योग: ${nf2(sQ)} ${unit}`,
     `<th class="r">निर्धारित</th><th class="r">नापी गई</th><th class="r">शेष नाप</th><th class="c">इकाई</th><th class="c">स्थिति</th><th>अभियंता</th><th></th>`,
     sancRows, 15, sancBtn, sancTbId);
@@ -1914,7 +1948,7 @@ function itemMeasCard(it){
     detInBill(m).forEach(function(d){
       const p=D().payments.find(x=>String(x.PayID)===String(d.PayID))||{};
       paidCount++;
-      paidRows += `<tr data-sdesc="${esc(String(m.Description||'').toLowerCase())}" data-sch="${esc((chRange(m)||'').toLowerCase())}" data-sside="${esc((sideLabel(m)||'').toLowerCase())}">${leadCells(m)}
+      paidRows += `<tr data-sancref="${esc(m.SancRef||'')}" data-sdesc="${esc(String(m.Description||'').toLowerCase())}" data-sch="${esc((chRange(m)||'').toLowerCase())}" data-sside="${esc((sideLabel(m)||'').toLowerCase())}">${leadCells(m)}
         <td class="faint">${esc(sancRefLabel(m))||'—'}</td>
         <td class="r num" style="color:var(--green)"><b>${nf2(d.Qty)}</b></td><td class="c muted">${unit}</td>
         <td><b>${esc(p.BillNo||'—')}</b> <span class="badge ${p.BillType==='अंतिम'?'b-blue':'b-grey'}" style="font-size:10px">${esc(p.BillType||'चालू')}</span></td>
@@ -1932,7 +1966,7 @@ function itemMeasCard(it){
   });
   const block2=blockTable('② भुगतान हो चुका', `भुगतान मात्रा योग: ${nf2(pQ)} ${unit} · राशि ${inr(fPaidA)}`,
     `<th>संबंधित निर्धारित</th><th class="r">भु. मात्रा</th><th class="c">इकाई</th><th>बिल संख्या</th><th>MB / पृष्ठ</th><th>दिनांक</th><th>Record MB / तारीख</th><th>अभियंता</th><th>🏷 Remark</th><th></th>`,
-    paidRows, 18, measSearchBar(paidTbId, paidCount), paidTbId);
+    paidRows, 18, measSearchBar(paidTbId, paidCount, sancRefList, it.ItemID, fRefOk), paidTbId);
 
   // ---- भाग 3: बचा हुआ (वास्तविक नाप का शेष) — ऋणात्मक मात्रा (कटौती/समायोजन) वाली नाप भी यहाँ दिखेगी, जब तक उसका भुगतान/समायोजन न हो जाए ----
   let remRows='', remCount=0;
@@ -1944,7 +1978,7 @@ function itemMeasCard(it){
       remCount++;
       const st = rem<0 ? '<span class="badge b-red" style="font-size:10px">➖ ऋणात्मक समायोजन</span>'
         : (paid>0 ? '<span class="badge b-amber" style="font-size:10px">आंशिक</span>' : '<span class="badge b-grey" style="font-size:10px">शेष</span>');
-      remRows += `<tr data-sdesc="${esc(String(m.Description||'').toLowerCase())}" data-sch="${esc((chRange(m)||'').toLowerCase())}" data-sside="${esc((sideLabel(m)||'').toLowerCase())}">${leadCells(m)}
+      remRows += `<tr data-sancref="${esc(m.SancRef||'')}" data-sdesc="${esc(String(m.Description||'').toLowerCase())}" data-sch="${esc((chRange(m)||'').toLowerCase())}" data-sside="${esc((sideLabel(m)||'').toLowerCase())}">${leadCells(m)}
         <td class="faint">${esc(sancRefLabel(m))||'—'}</td>
         <td class="r num" style="color:var(--red-2)"><b>${nf2(rem)}</b></td><td class="c muted">${unit}</td>
         <td class="c">${st}</td>${mbTd(m)}<td class="muted">${dmy(m.MDate)}</td>
@@ -1959,7 +1993,7 @@ function itemMeasCard(it){
   });
   const block3=blockTable('③ Record हो गया, लेकिन भुगतान शेष है', `शेष भुगतान-योग्य मात्रा: ${nf2(rQ)} ${unit}`,
     `<th>संबंधित निर्धारित</th><th class="r">शेष मात्रा</th><th class="c">इकाई</th><th class="c">स्थिति</th><th>Record MB/Page</th><th>दिनांक</th><th>अभियंता</th><th>🏷 Remark</th><th></th>`,
-    remRows, 17, measSearchBar(remTbId, remCount), remTbId);
+    remRows, 17, measSearchBar(remTbId, remCount, sancRefList, it.ItemID, fRefOk), remTbId);
 
   const ignored = state.ignoredOverlaps||[];
   const pairs = overlapList(sanc,'sanc').map(p=>({sig:p.sig,text:'निर्धारित — '+p.text}))

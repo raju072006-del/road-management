@@ -1636,6 +1636,13 @@ function chRange(m){ const f=String(m.ChFrom||'').trim(), t=String(m.ChTo||'').t
   if(f && t) return (f===t)? f : (f+' – '+t);   // दोनों समान → एक चैनेज
   if(f||t) return (f||t);                        // केवल एक चैनेज → वही
   return ''; }
+/* निर्धारित नाप Reference लेबल/क्रम — सभी dropdown (तीनों सेक्शन के ऊपर + नाप builder re-link) में एक समान:
+   लेबल = विवरण · चैनेज · पक्ष; केवल एक चैनेज वाली पंक्तियाँ सबसे नीचे चैनेज के बढ़ते क्रम में। */
+function sancRefLabelFull(s){ return [String(s.Description||'').trim(), chRange(s)?('चै. '+chRange(s)):'', sideLabel(s)].filter(Boolean).join(' · ')||'निर्धारित'; }
+function _sancIsSingleCh(s){ const ff=String(s.ChFrom||'').trim(), tt=String(s.ChTo||'').trim();
+  if(ff&&tt){ const f=chNum(s.ChFrom), t=chNum(s.ChTo); return (f!=null&&t!=null&&f===t); } return !!(ff||tt); }
+function _sancChVal(s){ const f=chNum(s.ChFrom), t=chNum(s.ChTo); return f!=null?f:(t!=null?t:0); }
+function sancRefOrder(list){ const r=list.filter(s=>!_sancIsSingleCh(s)); const si=list.filter(_sancIsSingleCh).sort((a,b)=>_sancChVal(a)-_sancChVal(b)); return r.concat(si); }
 function dimTd(v){ const s=String(v==null?'':v).trim(); return s===''?'<td class="c faint">—</td>':`<td class="c num">${qf(toNum(s))}</td>`; }
 function dimTd2(v){ const s=String(v==null?'':v).trim(); return s===''?'<td class="c faint">—</td>':`<td class="c num">${nf2(v)}</td>`; }
 function dimTdE(v,expr){ const e=String(expr==null?'':expr).trim();
@@ -1840,15 +1847,8 @@ function itemMeasCard(it){
   if(fRemark){ actual=actual.filter(a=>String(a.Remark||'').trim()===fRemark); }
   // 🧱 कार्य फ़िल्टर — WorkName निर्धारित नाप पर; उसी कार्य के निर्धारित + उनसे जुड़ी actual नापें
   if(fWork){ sanc=sanc.filter(s=>String(s.WorkName||'').trim()===fWork); actual=actual.filter(a=>measWorkOf(a)===fWork); }
-  // 🔗 निर्धारित नाप Reference dropdown की सूची (ref फ़िल्टर लगने से पहले बनाओ ताकि पूरी सूची रहे)।
-  //    लेबल = विवरण · चैनेज · पक्ष (एक लाइन); केवल एक चैनेज वाली पंक्तियाँ सबसे नीचे चैनेज के बढ़ते क्रम में।
-  const _singleCh=(s)=>{ const ff=String(s.ChFrom||'').trim(), tt=String(s.ChTo||'').trim();
-    if(ff&&tt){ const f=chNum(s.ChFrom), t=chNum(s.ChTo); return (f!=null&&t!=null&&f===t); } return !!(ff||tt); };
-  const _chVal=(s)=>{ const f=chNum(s.ChFrom), t=chNum(s.ChTo); return f!=null?f:(t!=null?t:0); };
-  const _mkLabel=(s)=>[String(s.Description||'').trim(), chRange(s)?('चै. '+chRange(s)):'', sideLabel(s)].filter(Boolean).join(' · ')||'निर्धारित';
-  const _ranged=sanc.filter(s=>!_singleCh(s));
-  const _singles=sanc.filter(_singleCh).sort((a,b)=>_chVal(a)-_chVal(b));
-  const sancRefList = _ranged.concat(_singles).map(s=>({ id:s.MeasID, label:_mkLabel(s) }));
+  // 🔗 निर्धारित नाप Reference dropdown की सूची (ref फ़िल्टर लगने से पहले बनाओ ताकि पूरी सूची रहे) — साझा फ़ॉर्मैट/क्रम
+  const sancRefList = sancRefOrder(sanc).map(s=>({ id:s.MeasID, label:sancRefLabelFull(s) }));
   // चयन तभी मान्य जब वह मौजूदा सूची में हो (हटाया/फ़िल्टर-बाहर हुआ तो अपने-आप "सभी" जैसा) — कोई glitch न हो
   const fRefOk=(fRef && sancRefList.some(o=>String(o.id)===String(fRef)))?fRef:'';
   if(fRefOk) filtered=true;
@@ -2989,11 +2989,11 @@ function runImport(){
 
 /* ---- Measurement modal ---- */
 function sancRefOptions(itemId, selected, excludeMeas){
-  const list = sancMeasOfItem(itemId);
+  const list = sancRefOrder(sancMeasOfItem(itemId));   // साझा क्रम: एकल-चैनेज सबसे नीचे
   let html = `<option value="">— निर्धारित नाप चुनें —</option>`;
   html += list.map(function(s){
     const rem=sancRemainQty(s, excludeMeas);
-    const lbl=(chRange(s)||String(s.Description||'').trim()||'निर्धारित')+(sideLabel(s)?' '+sideLabel(s):'')+` (शेष नाप ${qf(rem)})`;
+    const lbl=sancRefLabelFull(s)+` (शेष नाप ${qf(rem)})`;   // साझा लेबल: विवरण · चैनेज · पक्ष
     return `<option value="${esc(s.MeasID)}" ${String(selected||'')===String(s.MeasID)?'selected':''}>${esc(lbl)}</option>`;
   }).join('');
   return html;

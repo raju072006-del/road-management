@@ -1782,14 +1782,18 @@ function clearSancFilter(tbodyId, itemId){
 }
 /* block2/block3 के लिए 3-बॉक्स खोज-टूलबार — विवरण / चैनेज / पक्ष
    (state.measSearch में persist — एडिट/सहेजने के बाद वापस आने पर भी वही filter बना रहे) */
-function measSearchBar(tbId, count, sancList, itemId, selRef){
+function measSearchBar(tbId, count, sancList, itemId, selRef, sideList){
   if(count<2) return '';
   const saved=(state.measSearch||{})[tbId]||{};
   const inp=(sfx,ph)=>`<input id="${tbId}-${sfx}" class="inp" style="width:118px;font-size:12px;padding:4px 8px;margin-right:4px" placeholder="${ph}" value="${esc(saved[sfx]||'')}" onkeydown='if(event.key==="Enter"){event.preventDefault();filterMeasRows3(${JSON.stringify(tbId)})}'>`;
+  // पक्ष — इस सेक्शन में मौजूद unique पक्षों का dropdown (चुनकर उसी पक्ष की पंक्तियाँ)
+  const sideSel=(sideList&&sideList.length)
+    ? `<select id="${tbId}-qs" class="inp" style="width:120px;font-size:12px;padding:4px 8px;margin-right:4px" onchange='filterMeasRows3(${JSON.stringify(tbId)})'><option value="">🔍 सभी पक्ष</option>${sideList.map(s=>`<option value="${esc(s)}" ${String(saved.qs||'')===String(s)?'selected':''}>${esc(s)}</option>`).join('')}</select>`
+    : inp('qs','🔍 पक्ष');
   // 🔗 निर्धारित नाप Reference dropdown — तीनों सेक्शन एक साथ फ़िल्टर (block ① वाले जैसा ही साझा चयन)
   const ref=sancRefDropdown(itemId, sancList, selRef);
   if(saved.qd||saved.qc||saved.qs) setTimeout(function(){ filterMeasRows3(tbId); }, 0);   // render के बाद सहेजा गया filter दोबारा लागू
-  return ref+inp('qd','🔍 विवरण')+inp('qc','🔍 चैनेज (से–तक)')+inp('qs','🔍 पक्ष')
+  return ref+inp('qd','🔍 विवरण')+inp('qc','🔍 चैनेज (से–तक)')+sideSel
     +`<button class="btn btn-ghost btn-sm" style="margin-right:6px" onclick='filterMeasRows3(${JSON.stringify(tbId)})'>Search</button>`
     +`<button class="btn btn-ghost btn-sm" style="margin-right:6px" onclick='clearMeasRows3(${JSON.stringify(tbId)})'>Clear</button>`;
 }
@@ -1948,12 +1952,13 @@ function itemMeasCard(it){
   }
 
   // ---- भाग 2: भुगतान हो चुका (वास्तविक नाप × बिल) ----
-  let paidRows='', paidCount=0;
+  let paidRows='', paidCount=0; const paidSideSet={};
   const paidTbId='paidTb-'+String(it.ItemID).replace(/[^\w-]/g,'');
   actual.forEach(function(m){
     detInBill(m).forEach(function(d){
       const p=D().payments.find(x=>String(x.PayID)===String(d.PayID))||{};
       paidCount++;
+      if(sideLabel(m)) paidSideSet[sideLabel(m)]=1;
       paidRows += `<tr data-sancref="${esc(m.SancRef||'')}" data-sdesc="${esc(String(m.Description||'').toLowerCase())}" data-sch="${esc((chRange(m)||'').toLowerCase())}" data-sside="${esc((sideLabel(m)||'').toLowerCase())}">${leadCells(m)}
         <td class="faint">${esc(sancRefLabel(m))||'—'}</td>
         <td class="r num" style="color:var(--green)"><b>${nf2(d.Qty)}</b></td><td class="c muted">${unit}</td>
@@ -1970,18 +1975,20 @@ function itemMeasCard(it){
         </div></td></tr>`;
     });
   });
+  const paidSides=Object.keys(paidSideSet).sort((a,b)=>sideRank({Side:a})-sideRank({Side:b}));
   const block2=blockTable('② भुगतान हो चुका', `भुगतान मात्रा योग: ${nf2(pQ)} ${unit} · राशि ${inr(fPaidA)}`,
     `<th>संबंधित निर्धारित</th><th class="r">भु. मात्रा</th><th class="c">इकाई</th><th>बिल संख्या</th><th>MB / पृष्ठ</th><th>दिनांक</th><th>Record MB / तारीख</th><th>अभियंता</th><th>🏷 Remark</th><th></th>`,
-    paidRows, 18, measSearchBar(paidTbId, paidCount, sancRefList, it.ItemID, fRefOk), paidTbId);
+    paidRows, 18, measSearchBar(paidTbId, paidCount, sancRefList, it.ItemID, fRefOk, paidSides), paidTbId);
 
   // ---- भाग 3: बचा हुआ (वास्तविक नाप का शेष) — ऋणात्मक मात्रा (कटौती/समायोजन) वाली नाप भी यहाँ दिखेगी, जब तक उसका भुगतान/समायोजन न हो जाए ----
-  let remRows='', remCount=0;
+  let remRows='', remCount=0; const remSideSet={};
   const remTbId='remTb-'+String(it.ItemID).replace(/[^\w-]/g,'');
   actual.forEach(function(m){
     const rem=measRemain(m);
     if(Math.abs(rem)>0.0005){
       const paid=measPaid(m.MeasID);
       remCount++;
+      if(sideLabel(m)) remSideSet[sideLabel(m)]=1;
       const st = rem<0 ? '<span class="badge b-red" style="font-size:10px">➖ ऋणात्मक समायोजन</span>'
         : (paid>0 ? '<span class="badge b-amber" style="font-size:10px">आंशिक</span>' : '<span class="badge b-grey" style="font-size:10px">शेष</span>');
       remRows += `<tr data-sancref="${esc(m.SancRef||'')}" data-sdesc="${esc(String(m.Description||'').toLowerCase())}" data-sch="${esc((chRange(m)||'').toLowerCase())}" data-sside="${esc((sideLabel(m)||'').toLowerCase())}">${leadCells(m)}
@@ -1997,9 +2004,10 @@ function itemMeasCard(it){
         </div></td></tr>`;
     }
   });
+  const remSides=Object.keys(remSideSet).sort((a,b)=>sideRank({Side:a})-sideRank({Side:b}));
   const block3=blockTable('③ Record हो गया, लेकिन भुगतान शेष है', `शेष भुगतान-योग्य मात्रा: ${nf2(rQ)} ${unit}`,
     `<th>संबंधित निर्धारित</th><th class="r">शेष मात्रा</th><th class="c">इकाई</th><th class="c">स्थिति</th><th>Record MB/Page</th><th>दिनांक</th><th>अभियंता</th><th>🏷 Remark</th><th></th>`,
-    remRows, 17, measSearchBar(remTbId, remCount, sancRefList, it.ItemID, fRefOk), remTbId);
+    remRows, 17, measSearchBar(remTbId, remCount, sancRefList, it.ItemID, fRefOk, remSides), remTbId);
 
   const ignored = state.ignoredOverlaps||[];
   const pairs = overlapList(sanc,'sanc').map(p=>({sig:p.sig,text:'निर्धारित — '+p.text}))

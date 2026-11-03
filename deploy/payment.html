@@ -1823,12 +1823,15 @@ function clearSancFilter(tbodyId, itemId){
   if(itemId!=null && state.sancSearch) delete state.sancSearch[String(itemId)];
   filterSancRows(tbodyId, itemId);
 }
-/* block2/block3 के लिए 3-बॉक्स खोज-टूलबार — विवरण / चैनेज / पक्ष (persist नहीं — DOM पर तुरंत filter) */
+/* block2/block3 के लिए 3-बॉक्स खोज-टूलबार — विवरण / चैनेज / पक्ष
+   (state.measSearch में persist — एडिट/सहेजने के बाद वापस आने पर भी वही filter बना रहे) */
 function measSearchBar(tbId, count, sancList, itemId, selRef){
   if(count<2) return '';
-  const inp=(sfx,ph)=>`<input id="${tbId}-${sfx}" class="inp" style="width:118px;font-size:12px;padding:4px 8px;margin-right:4px" placeholder="${ph}" onkeydown='if(event.key==="Enter"){event.preventDefault();filterMeasRows3(${JSON.stringify(tbId)})}'>`;
+  const saved=(state.measSearch||{})[tbId]||{};
+  const inp=(sfx,ph)=>`<input id="${tbId}-${sfx}" class="inp" style="width:118px;font-size:12px;padding:4px 8px;margin-right:4px" placeholder="${ph}" value="${esc(saved[sfx]||'')}" onkeydown='if(event.key==="Enter"){event.preventDefault();filterMeasRows3(${JSON.stringify(tbId)})}'>`;
   // 🔗 निर्धारित नाप Reference dropdown — तीनों सेक्शन एक साथ फ़िल्टर (block ① वाले जैसा ही साझा चयन)
   const ref=sancRefDropdown(itemId, sancList, selRef);
+  if(saved.qd||saved.qc||saved.qs) setTimeout(function(){ filterMeasRows3(tbId); }, 0);   // render के बाद सहेजा गया filter दोबारा लागू
   return ref+inp('qd','🔍 विवरण')+inp('qc','🔍 चैनेज (से–तक)')+inp('qs','🔍 पक्ष')
     +`<button class="btn btn-ghost btn-sm" style="margin-right:6px" onclick='filterMeasRows3(${JSON.stringify(tbId)})'>Search</button>`
     +`<button class="btn btn-ghost btn-sm" style="margin-right:6px" onclick='clearMeasRows3(${JSON.stringify(tbId)})'>Clear</button>`;
@@ -1836,8 +1839,11 @@ function measSearchBar(tbId, count, sancList, itemId, selRef){
 /* तीनों बॉक्स (विवरण/चैनेज/पक्ष) से मिलान — सभी भरे मानदंड मेल खाने पर ही पंक्ति दिखे */
 function filterMeasRows3(tbId){
   const tbody=document.getElementById(tbId); if(!tbody) return;
-  const g=(sfx)=>{ const el=document.getElementById(tbId+'-'+sfx); return el?el.value.trim().toLowerCase():''; };
-  const qd=g('qd'), qc=g('qc'), qs=g('qs');
+  const gv=(sfx)=>{ const el=document.getElementById(tbId+'-'+sfx); return el?el.value:''; };
+  const qdR=gv('qd'), qcR=gv('qc'), qsR=gv('qs');
+  if(!state.measSearch) state.measSearch={};
+  if(qdR.trim()||qcR.trim()||qsR.trim()) state.measSearch[tbId]={qd:qdR,qc:qcR,qs:qsR}; else delete state.measSearch[tbId];
+  const qd=qdR.trim().toLowerCase(), qc=qcR.trim().toLowerCase(), qs=qsR.trim().toLowerCase();
   tbody.querySelectorAll('tr').forEach(function(tr){
     const okD=!qd||(tr.getAttribute('data-sdesc')||'').indexOf(qd)!==-1;
     const okC=!qc||(tr.getAttribute('data-sch')||'').indexOf(qc)!==-1;

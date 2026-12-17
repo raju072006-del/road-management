@@ -1287,6 +1287,8 @@ function _rawSecondary_() {
     masters:   (ensureMasterSheet_(ss), sheetToObjects_(ss, '9_Masters')),
     mbItems:   (_ensureMBSheets_(ss), sheetToObjects_(ss, '12_MB_Items')),
     mbEntries: sheetToObjects_(ss, '13_MB_Entries'),
+    surveys:   sheetToObjects_(ss, '16_Surveys'),
+    surveyPts: sheetToObjects_(ss, '17_Survey_Points'),
     ofc: {
       departments: ofcRead_(ss, 'OFC_Depts'),
       officers:    ofcRead_(ss, 'OFC_Officers'),
@@ -1306,10 +1308,24 @@ function _scopeSecondary_(raw) {
   var byProj = function (x) { return x.Project_ID ? !!own.projs[x.Project_ID] : false; };
   // योजना: सड़क वाली पंक्ति → सड़क के owner से; roadless (नव निर्माण/अन्य) → पंक्ति के Owner से
   var byPlan = function (x) { return x.Road_ID ? !!own.roads[x.Road_ID] : (String(x.Owner || SUPER_ADMIN_) === me); };
+  // सर्वे: अपना बनाया हुआ, या जिस सड़क/परियोजना का है वह दिखती हो
+  var svSeen = {};
+  var surveys = (raw.surveys || []).filter(function (x) {
+    var ok = String(x.Owner || SUPER_ADMIN_) === me || (x.Project_ID ? byProj(x) : (x.Road_ID ? byRoad(x) : false));
+    if (ok) svSeen[x.Survey_ID] = 1;
+    return ok;
+  });
   return {
+    surveys:   surveys,
+    surveyPts: (raw.surveyPts || []).filter(function (x) { return !!svSeen[x.Survey_ID]; }),
     sections:  (raw.sections  || []).filter(byRoad),
     projRoads: (raw.projRoads || []).filter(byProj),
-    docs:      (raw.docs      || []).filter(byProj),
+    // परियोजना-रहित (सड़क के साधारण दस्तावेज़/फोटो) → Road_IDs में से किसी सड़क के owner से
+    docs:      (raw.docs      || []).filter(function (x) {
+      if (x.Project_ID) return byProj(x);
+      // नई सड़क सर्वे की फोटो: Road_IDs में Survey_ID रहता है
+      return String(x.Road_IDs || '').split(',').some(function (rid) { rid = rid.trim(); return !!rid && (!!own.roads[rid] || !!svSeen[rid]); });
+    }),
     finance:   (raw.finance   || []).filter(byProj),
     plan:      (raw.plan      || []).filter(byPlan),
     convs:     (raw.convs     || []).filter(byProj),
@@ -3213,7 +3229,7 @@ function saveProjectDocSettings(projectId, catNos) {
 }
 
 // ── Document Delete ──────────────────────────────────────────
-function deleteDocument(docId) {
+function deleteDocument(docId, link) {
   const ss    = SBApp.getActiveSpreadsheet();
   const sheet = ss.getSheetByName('4_Documents');
   if (!sheet) return { success: false, msg: 'Sheet नहीं मिली' };
@@ -3223,6 +3239,8 @@ function deleteDocument(docId) {
   const lnkC  = hdr.indexOf('Drive_Link');
   for (let r = 1; r < vals.length; r++) {
     if (String(vals[r][docC]).trim() !== docId) continue;
+    // एक Doc_ID की कई पंक्तियाँ हो सकती हैं — link दिया हो तो वही पंक्ति
+    if (link !== undefined && link !== null && link !== '' && String(vals[r][lnkC]||'').trim() !== String(link).trim()) continue;
     const lnk   = String(vals[r][lnkC]||'').trim();
     const match = lnk.match(/\/(?:d|f)\/([a-zA-Z0-9_-]+)\//);
     sheet.deleteRow(r + 1);
@@ -3242,6 +3260,89 @@ function deleteDocument(docId) {
   return { success: false, msg: 'Doc ID नहीं मिला: ' + docId };
 }
 
+// ── सफ़ाई (Unused Delete): समाप्त परियोजनाओं की फ़ाइलें एक साथ हटाना — सिर्फ़ Admin ──
+// फ़ाइलों का आकार (bytes) — { fileId: size }
+function getFileSizes(ids) {
+  try { return (SBDrive.getFileSizes ? SBDrive.getFileSizes(ids || []) : {}) || {}; } catch (e) { return {}; }
+}
+// items: [{ kind:'doc'|'letter'|'bill', id, link }]
+//  doc    → 4_Documents की पंक्ति + फ़ाइल हटती है
+//  letter / bill → रिकॉर्ड बना रहता है, सिर्फ़ स्कैन फ़ाइल हटती है (Drive_Link/File_Name खाली)
+// फ़ाइल तभी हटती है जब कोई और पंक्ति उसी link का उपयोग न कर रही हो।
+// हर शीट पर 1–3 server calls (पूरा कॉलम एक बार में) — सैकड़ों फ़ाइलें भी जल्दी।
+function cleanupDeleteFiles(items) {
+  try {
+    if (!_isAdmin_()) return { success: false, msg: 'यह काम सिर्फ़ Admin कर सकते हैं' };
+    items = items || [];
+    var ss = SBApp.getActiveSpreadsheet();
+    var spec = { doc: ['4_Documents', 'Doc_ID'], letter: ['5_Letters', 'Letter_ID'], bill: ['8_Bills', 'Bill_ID'] };
+    var key = function (id, l) { return String(id == null ? '' : id).trim() + '\u0001' + String(l == null ? '' : l).trim(); };
+    var done = 0, failed = 0, links = {};
+    Object.keys(spec).forEach(function (kind) {
+      var want = items.filter(function (i) { return i && i.kind === kind && i.link; });
+      if (!want.length) return;
+      var sh = ss.getSheetByName(spec[kind][0]);
+      if (!sh) { failed += want.length; return; }
+      var vals = sh.getDataRange().getValues();
+      if (vals.length < 2) { failed += want.length; return; }
+      var hdr = vals[0].map(function (h) { return String(h).trim(); });
+      var idC = hdr.indexOf(spec[kind][1]);
+      var lC = hdr.indexOf('Drive_Link');
+      if (lC < 0) for (var h = 0; h < hdr.length; h++) if (/^(Drive_Link|Google_Drive)/.test(hdr[h])) { lC = h; break; }
+      var fC = hdr.indexOf('File_Name');
+      if (idC < 0 || lC < 0) { failed += want.length; return; }
+      var setK = {}; want.forEach(function (i) { setK[key(i.id, i.link)] = 1; });
+      var hit = [];
+      for (var r = 1; r < vals.length; r++) {
+        var k = key(vals[r][idC], vals[r][lC]);
+        if (!setK[k]) continue;
+        delete setK[k];
+        links[String(vals[r][lC]).trim()] = 1;
+        hit.push(r);
+      }
+      failed += Object.keys(setK).length;
+      if (!hit.length) return;
+      var n = vals.length - 1;
+      if (kind === 'doc') {
+        // चुनी पंक्तियों के Doc_ID पर निशान → एक बार में सब हटाओ
+        var mark = '__DEL__' + Date.now();
+        var col = vals.slice(1).map(function (row) { return [row[idC]]; });
+        hit.forEach(function (r) { col[r - 1][0] = mark; });
+        sh.getRange(2, idC + 1, n, 1).setValues(col);
+        sh.deleteRowsWhere(idC + 1, mark);
+      } else {
+        var lcol = vals.slice(1).map(function (row) { return [row[lC]]; });
+        hit.forEach(function (r) { lcol[r - 1][0] = ''; });
+        sh.getRange(2, lC + 1, n, 1).setValues(lcol);
+        if (fC >= 0) {
+          var fcol = vals.slice(1).map(function (row) { return [row[fC]]; });
+          hit.forEach(function (r) { fcol[r - 1][0] = ''; });
+          sh.getRange(2, fC + 1, n, 1).setValues(fcol);
+        }
+      }
+      done += hit.length;
+    });
+    SBApp.flush();
+    // फ़ाइलें — कहीं और उपयोग में न हों तभी
+    var used = {};
+    ['4_Documents', '5_Letters', '8_Bills'].forEach(function (nm) {
+      var sh = ss.getSheetByName(nm); if (!sh) return;
+      sh.getDataRange().getValues().forEach(function (row) { row.forEach(function (c) { var v = String(c == null ? '' : c).trim(); if (links[v]) used[v] = 1; }); });
+    });
+    var filesDeleted = 0;
+    Object.keys(links).forEach(function (l) {
+      if (!l || used[l]) return;
+      var m = l.match(/\/(?:d|f)\/([a-zA-Z0-9_-]+)\//);
+      if (!m) return;
+      try { SBDrive.getFileById(m[1]).setTrashed(true); filesDeleted++; } catch (e) {}
+    });
+    CacheService.getScriptCache().removeAll([CACHE_KEY_P, CACHE_KEY_S]);
+    return { success: true, done: done, failed: failed, filesDeleted: filesDeleted };
+  } catch (e) {
+    return { success: false, msg: e.message };
+  }
+}
+
 // ── Document Meta Update ─────────────────────────────────────
 function updateDocumentMeta(docId, subType) {
   const ss    = SBApp.getActiveSpreadsheet();
@@ -3257,6 +3358,31 @@ function updateDocumentMeta(docId, subType) {
     SBApp.flush();
     CacheService.getScriptCache().removeAll([CACHE_KEY_P, CACHE_KEY_S]);
     return { success: true };
+  }
+  return { success: false, msg: 'Doc ID नहीं मिला: ' + docId };
+}
+
+// फोटो-टैग (Photo_Meta) में स्थान का पता जोड़ो — ऐप internet आने पर अपने-आप भेजता है
+function setPhotoAddress(docId, addr) {
+  const ss    = SBApp.getActiveSpreadsheet();
+  const sheet = ss.getSheetByName('4_Documents');
+  if (!sheet) return { success: false, msg: 'Sheet नहीं मिली' };
+  addr = String(addr || '').trim().slice(0, 240);
+  if (!addr) return { success: false, msg: 'पता खाली' };
+  const vals = sheet.getDataRange().getValues();
+  const hdr  = vals[0].map(h => String(h).trim());
+  const docC = hdr.indexOf('Doc_ID'), pmC = hdr.indexOf('Photo_Meta');
+  if (pmC < 0) return { success: false, msg: 'फोटो-टैग नहीं' };
+  for (let r = 1; r < vals.length; r++) {
+    if (String(vals[r][docC]).trim() !== String(docId)) continue;
+    let t; try { t = JSON.parse(String(vals[r][pmC] || '')); } catch (e) { t = null; }
+    if (!t || typeof t !== 'object') return { success: false, msg: 'फोटो-टैग नहीं' };
+    if (t.addr) return { success: true, addr: t.addr };   // पहले से है — न बदलो
+    t.addr = addr;
+    sheet.getRange(r + 1, pmC + 1).setValue(JSON.stringify(t));
+    SBApp.flush();
+    CacheService.getScriptCache().removeAll([CACHE_KEY_P, CACHE_KEY_S]);
+    return { success: true, addr: addr };
   }
   return { success: false, msg: 'Doc ID नहीं मिला: ' + docId };
 }
@@ -3348,6 +3474,29 @@ function getRMSFolder_() {
   return getOrCreateFolder_(SBDrive.getRootFolder(), 'Road Management System');
 }
 
+// 4_Documents पंक्ति में फोटो-टैग (Photo_Meta: तारीख-समय, GPS — JSON) — कॉलम न हो तो header में जोड़ दो।
+// फोटो पर कुछ छपता नहीं; ज़रूरत पर इसी टैग से (या बदले समय से) मुहर लगाकर डाउनलोड होता है।
+function docRowWithMeta_(sheet, base, meta) {
+  if (!meta) return base;
+  var lastCol = Math.max(sheet.getLastColumn(), 1);
+  var hdr = sheet.getRange(1, 1, 1, lastCol).getValues()[0].map(function (h) { return String(h).trim(); });
+  var c = hdr.indexOf('Photo_Meta');
+  if (c < 0) { c = Math.max(lastCol, base.length); sheet.getRange(1, c + 1).setValue('Photo_Meta'); }
+  var row = base.slice();
+  while (row.length < c) row.push('');
+  row[c] = meta;
+  return row;
+}
+
+// Doc_ID: अब तक का सबसे बड़ा क्रमांक + 1 — पंक्तियाँ हटने के बाद भी ID दोहराया नहीं जाता
+function nextDocId_(sheet) {
+  var vals = sheet.getDataRange().getValues();
+  var c = vals[0].map(function (h) { return String(h).trim(); }).indexOf('Doc_ID'); if (c < 0) c = 0;
+  var mx = 0;
+  for (var r = 1; r < vals.length; r++) { var m = String(vals[r][c] || '').match(/(\d+)/); if (m) mx = Math.max(mx, +m[1]); }
+  return 'DOC' + String(mx + 1).padStart(3, '0');
+}
+
 function uploadFileToDrive(payload) {
   try {
     var rmsFolder  = getRMSFolder_();
@@ -3374,8 +3523,8 @@ function uploadFileToDrive(payload) {
       var docId0= 'DOC000';
       if (sheet0) {
         var now0 = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'dd/MM/yyyy');
-        docId0 = 'DOC'+String(sheet0.getLastRow()).padStart(3,'0');
-        sheet0.appendRow([docId0,'',payload.roadIds||'','',payload.catName||'साधारण दस्तावेज़',payload.subType||'',payload.fileName,now0,'Web Upload',viewUrl0]);
+        docId0 = nextDocId_(sheet0);
+        sheet0.appendRow(docRowWithMeta_(sheet0, [docId0,'',payload.roadIds||'','',payload.catName||'साधारण दस्तावेज़',payload.subType||'',payload.fileName,now0,payload.uploadedBy||'Web Upload',viewUrl0], payload.photoMeta||''));
         SBApp.flush();
         CacheService.getScriptCache().removeAll([CACHE_KEY_P, CACHE_KEY_S]);
       }
@@ -3399,8 +3548,8 @@ function uploadFileToDrive(payload) {
     if (sheet) {
       var now = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'dd/MM/yyyy');
       // Primary project row
-      docId = 'DOC' + String(sheet.getLastRow()).padStart(3, '0');
-      sheet.appendRow([
+      docId = nextDocId_(sheet);
+      sheet.appendRow(docRowWithMeta_(sheet, [
         docId,
         payload.projectId  || '',
         payload.roadIds    || '',
@@ -3409,17 +3558,17 @@ function uploadFileToDrive(payload) {
         payload.subType    || '',
         payload.fileName,
         now,
-        'Web Upload',
+        payload.uploadedBy || 'Web Upload',
         viewUrl
-      ]);
+      ], payload.photoMeta || ''));
       // Linked (additional) projects — अलग-अलग rows
       var linked = payload.linkedProjectIds || [];
       linked.forEach(function(lpid) {
         lpid = String(lpid).trim();
         if (!lpid || lpid === payload.projectId) return;
-        var lid = 'DOC' + String(sheet.getLastRow()).padStart(3, '0');
-        sheet.appendRow([lid, lpid, '', payload.catNo||'', payload.catName||'',
-          payload.subType||'', payload.fileName, now, 'Web Upload', viewUrl]);
+        var lid = nextDocId_(sheet);
+        sheet.appendRow(docRowWithMeta_(sheet, [lid, lpid, '', payload.catNo||'', payload.catName||'',
+          payload.subType||'', payload.fileName, now, payload.uploadedBy||'Web Upload', viewUrl], payload.photoMeta||''));
       });
       CacheService.getScriptCache().removeAll([CACHE_KEY_P, CACHE_KEY_S]);
     }
@@ -3478,15 +3627,15 @@ function finalizeDocUpload(payload){
     var docId = 'DOC000';
     if (sheet) {
       if (payload.projectId) {
-        docId = 'DOC' + String(sheet.getLastRow()).padStart(3,'0');
+        docId = nextDocId_(sheet);
         sheet.appendRow([docId, payload.projectId||'', payload.roadIds||'', payload.catNo||'', payload.catName||'', payload.subType||'', payload.fileName, now, 'Web Upload', viewUrl]);
         (payload.linkedProjectIds||[]).forEach(function(lpid){
           lpid=String(lpid).trim(); if(!lpid||lpid===payload.projectId) return;
-          var lid='DOC'+String(sheet.getLastRow()).padStart(3,'0');
+          var lid=nextDocId_(sheet);
           sheet.appendRow([lid, lpid, '', payload.catNo||'', payload.catName||'', payload.subType||'', payload.fileName, now, 'Web Upload', viewUrl]);
         });
       } else {
-        docId = 'DOC'+String(sheet.getLastRow()).padStart(3,'0');
+        docId = nextDocId_(sheet);
         sheet.appendRow([docId,'',payload.roadIds||'','',payload.catName||'साधारण दस्तावेज़',payload.subType||'',payload.fileName,now,'Web Upload',viewUrl]);
       }
       SBApp.flush();
@@ -3546,6 +3695,132 @@ function deletePersonalDoc(docId) {
   SBApp.flush();
   CacheService.getScriptCache().removeAll([CACHE_KEY_P, CACHE_KEY_S]);
   return { success: true };
+}
+
+// ══════════════════════════════════════════════════════════════
+//  ROAD SURVEY — सड़क पर चलते हुए चैनेज-वार सर्वे (मोबाइल ऐप से)
+//  16_Surveys: एक सर्वे (सड़क / परियोजना / नई सड़क प्रस्ताव) + GPS पथ (Track)
+//  17_Survey_Points: चैनेज पर दर्ज बिंदु — पुल, पुलिया, आबादी, रेलवे क्रॉसिंग…
+//  Purpose: 'road' (सड़क / परियोजना से पहले) | 'project' (चालू परियोजना) | 'new' (नई सड़क प्रस्ताव)
+//  Track: "lat,lng,चैनेज(m);…" — फोटो 4_Documents में, Photo_Meta में {sv:Survey_ID, ch:मीटर}
+// ══════════════════════════════════════════════════════════════
+var SURVEY_HDR_ = ['Survey_ID', 'Title', 'Purpose', 'Road_ID', 'Project_ID', 'New_Road_Name', 'Start_Chainage_M',
+  'End_Chainage_M', 'Status', 'Started_At', 'Ended_At', 'Track', 'Remarks', 'Surveyed_By', 'Owner'];
+var SURVEY_PT_HDR_ = ['Point_ID', 'Survey_ID', 'Chainage_M', 'Chainage_To_M', 'Type', 'Detail', 'Side', 'Size',
+  'Lat', 'Lng', 'Time', 'Remarks'];
+
+function _ensureSurveySheets_(ss) {
+  var a = ss.getSheetByName('16_Surveys');
+  if (!a) { a = ss.insertSheet('16_Surveys'); a.appendRow(SURVEY_HDR_); }
+  var b = ss.getSheetByName('17_Survey_Points');
+  if (!b) { b = ss.insertSheet('17_Survey_Points'); b.appendRow(SURVEY_PT_HDR_); }
+  return { s: a, p: b };
+}
+function _svHdr_(sh) {
+  return sh.getRange(1, 1, 1, Math.max(sh.getLastColumn(), 1)).getValues()[0].map(function (h) { return String(h).trim(); });
+}
+// किसी sheet में ID से पंक्ति ढूँढो (1-based row, values, header)
+function _svFind_(sh, id) {
+  var vals = sh.getDataRange().getValues();
+  var H = vals[0].map(function (h) { return String(h).trim(); });
+  for (var r = 1; r < vals.length; r++) if (String(vals[r][0]).trim() === String(id).trim()) return { row: r + 1, v: vals[r], H: H };
+  return null;
+}
+function _svCanEdit_(H, v) {
+  var o = H.indexOf('Owner');
+  return _isAdmin_() || o < 0 || String(v[o] || SUPER_ADMIN_) === _owner_();
+}
+// दिए गए fields वाले cells बदलो (एक-एक cell — मोबाइल में छोटे op बनते हैं)
+function _svSetCells_(sh, f, data, allowed) {
+  allowed.forEach(function (k) {
+    if (!(k in data)) return;
+    var c = f.H.indexOf(k); if (c < 0) return;
+    var nv = data[k] == null ? '' : data[k];
+    if (String(f.v[c]) === String(nv)) return;
+    sh.getRange(f.row, c + 1).setValue(nv);
+  });
+}
+var SURVEY_EDIT_ = ['Title', 'Purpose', 'Road_ID', 'Project_ID', 'New_Road_Name', 'Start_Chainage_M', 'End_Chainage_M',
+  'Status', 'Ended_At', 'Track', 'Remarks'];
+
+// नया सर्वे या पुराना बदलो — data.Survey_ID न हो/न मिले तो नया
+function saveSurvey(data) {
+  try {
+    data = data || {};
+    var ss = SBApp.getActiveSpreadsheet();
+    var sh = _ensureSurveySheets_(ss).s;
+    var id = String(data.Survey_ID || '').trim();
+    var f = id ? _svFind_(sh, id) : null;
+    if (f) {
+      if (!_svCanEdit_(f.H, f.v)) return { success: false, msg: 'यह सर्वे आपका नहीं है' };
+      _svSetCells_(sh, f, data, SURVEY_EDIT_);
+    } else {
+      if (!id) { var _d = new Date(), _p = function (n) { return ('0' + n).slice(-2); }; id = 'SV' + String(_d.getFullYear()).slice(2) + _p(_d.getMonth() + 1) + _p(_d.getDate()) + _p(_d.getHours()) + _p(_d.getMinutes()) + _p(_d.getSeconds()); }
+      var H = _svHdr_(sh);
+      var rec = Object.assign({ Status: 'Running', Started_At: Utilities.formatDate(new Date(), Session.getScriptTimeZone(), "yyyy-MM-dd'T'HH:mm:ss") }, data,
+        { Survey_ID: id, Surveyed_By: data.Surveyed_By || _owner_(), Owner: _owner_() });
+      sh.appendRow(H.map(function (k) { return rec[k] == null ? '' : rec[k]; }));
+    }
+    SBApp.flush();
+    CacheService.getScriptCache().removeAll([CACHE_KEY_P, CACHE_KEY_S]);
+    return { success: true, id: id };
+  } catch (e) { return { success: false, msg: String(e.message || e) }; }
+}
+
+// सर्वे व उसके सारे बिंदु हटाओ (फोटो 4_Documents में रहती हैं — उन्हें अलग से हटाया जा सकता है)
+function deleteSurvey(id) {
+  try {
+    var ss = SBApp.getActiveSpreadsheet();
+    var sh = _ensureSurveySheets_(ss);
+    var f = _svFind_(sh.s, id);
+    if (!f) return { success: false, msg: 'सर्वे नहीं मिला' };
+    if (!_svCanEdit_(f.H, f.v)) return { success: false, msg: 'यह सर्वे आपका नहीं है' };
+    sh.s.deleteRow(f.row);
+    var pv = sh.p.getDataRange().getValues();
+    for (var r = pv.length - 1; r >= 1; r--) if (String(pv[r][1]).trim() === String(id).trim()) sh.p.deleteRow(r + 1);
+    SBApp.flush();
+    CacheService.getScriptCache().removeAll([CACHE_KEY_P, CACHE_KEY_S]);
+    return { success: true };
+  } catch (e) { return { success: false, msg: String(e.message || e) }; }
+}
+
+// सर्वे बिंदु जोड़ो / बदलो (data.Point_ID मिले तो बदलो)
+function saveSurveyPoint(data) {
+  try {
+    data = data || {};
+    var ss = SBApp.getActiveSpreadsheet();
+    var sh = _ensureSurveySheets_(ss);
+    var svId = String(data.Survey_ID || '').trim();
+    var sf = _svFind_(sh.s, svId);
+    if (!sf) return { success: false, msg: 'सर्वे नहीं मिला' };
+    if (!_svCanEdit_(sf.H, sf.v)) return { success: false, msg: 'यह सर्वे आपका नहीं है' };
+    var id = String(data.Point_ID || '').trim();
+    var f = id ? _svFind_(sh.p, id) : null;
+    if (f) _svSetCells_(sh.p, f, data, ['Chainage_M', 'Chainage_To_M', 'Type', 'Detail', 'Side', 'Size', 'Lat', 'Lng', 'Remarks']);
+    else {
+      if (!id) id = 'SP' + new Date().getTime().toString(36).toUpperCase();
+      var H = _svHdr_(sh.p);
+      var rec = Object.assign({ Time: Utilities.formatDate(new Date(), Session.getScriptTimeZone(), "yyyy-MM-dd'T'HH:mm:ss") }, data, { Point_ID: id, Survey_ID: svId });
+      sh.p.appendRow(H.map(function (k) { return rec[k] == null ? '' : rec[k]; }));
+    }
+    SBApp.flush();
+    CacheService.getScriptCache().removeAll([CACHE_KEY_P, CACHE_KEY_S]);
+    return { success: true, id: id };
+  } catch (e) { return { success: false, msg: String(e.message || e) }; }
+}
+function deleteSurveyPoint(pointId) {
+  try {
+    var ss = SBApp.getActiveSpreadsheet();
+    var sh = _ensureSurveySheets_(ss);
+    var f = _svFind_(sh.p, pointId);
+    if (!f) return { success: true };
+    var sf = _svFind_(sh.s, f.v[1]);
+    if (sf && !_svCanEdit_(sf.H, sf.v)) return { success: false, msg: 'यह सर्वे आपका नहीं है' };
+    sh.p.deleteRow(f.row);
+    SBApp.flush();
+    CacheService.getScriptCache().removeAll([CACHE_KEY_P, CACHE_KEY_S]);
+    return { success: true };
+  } catch (e) { return { success: false, msg: String(e.message || e) }; }
 }
 
 // ── Cache Clear ──────────────────────────────────────────────
@@ -3621,7 +3896,7 @@ function setupSheets() {
     {
       name: '4_Documents',
       headers: ['Doc_ID','Project_ID','Road_IDs','Category_No','Category_Name',
-                'Sub_Type','File_Name','Upload_Date','Uploaded_By','Drive_Link'],
+                'Sub_Type','File_Name','Upload_Date','Uploaded_By','Drive_Link','Photo_Meta'],
       samples: [
         ['DOC001','PRJ001','RD001','1','Estimate','Abstract Estimate','Abstract_PRJ001.pdf','15/04/2023','Office',''],
         ['DOC002','PRJ001','RD001','5','Drawing/Measurement','MB-1','MB_PRJ001_1.pdf','01/06/2023','Field',''],

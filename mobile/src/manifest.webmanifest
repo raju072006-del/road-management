@@ -1,0 +1,17 @@
+{
+  "name": "सड़क प्रबंधन",
+  "short_name": "सड़क प्रबंधन",
+  "description": "सड़क एवं परियोजना प्रबंधन — फोटो, दस्तावेज़, offline काम और अपने-आप sync",
+  "lang": "hi",
+  "start_url": "./#/home",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f3f5f9",
+  "theme_color": "#1f4b8f",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

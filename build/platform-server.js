@@ -823,6 +823,7 @@ var RSBDrive = {
   getRootFolder: function () { return new RFolder_(''); },
   getFolderById: function (id) { return new RFolder_(id === 'root' ? '' : String(id || '')); },
   createFolder: function (name) { return new RFolder_(String(name)); },
+  getFileSizes: function (ids) { return sbCall_('fileSizes', { ids: ids || [] }) || {}; },
   getFileById: function (id) {
     id = String(id || '').trim();
     var e = rsHas_(id);

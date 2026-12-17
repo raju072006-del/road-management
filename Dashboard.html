@@ -107,6 +107,66 @@ button, input, select, textarea { font-family: inherit; }
   color: var(--text3);
 }
 .header-date { font-weight: 600; color: var(--indigo); font-size: 12px; font-family: var(--font-num); }
+#hdr-apk { display:inline-flex; align-items:center; gap:4px; margin:2px 0 3px; padding:2px 9px; border-radius:999px; background:#e8f5e9; color:#1b5e20; font-size:10.5px; font-weight:600; text-decoration:none; border:1px solid #c8e6c9; }
+#hdr-apk[hidden] { display:none; }
+#hdr-apk:hover { background:#d7eed9; }
+/* फोटो viewer + मुहर के साथ डाउनलोड */
+.ps-hbtn { background:rgba(255,255,255,0.18); color:#fff; border:1px solid rgba(255,255,255,0.3); padding:5px 12px; border-radius:5px; font-size:12px; text-decoration:none; font-family:var(--font-hi); white-space:nowrap; }
+.ps-body { display:flex; gap:0; flex:1; min-height:0; overflow:hidden; }
+.ps-prev { flex:1; min-width:0; background:#2b2e33; display:flex; align-items:center; justify-content:center; position:relative; padding:12px; }
+.ps-prev canvas { max-width:100%; max-height:calc(94vh - 110px); object-fit:contain; box-shadow:0 4px 20px rgba(0,0,0,.4); }
+.ps-msg { position:absolute; color:#ddd; font-size:14px; font-family:var(--font-hi); }
+.ps-form { width:330px; flex-shrink:0; padding:16px 18px; overflow-y:auto; font-family:var(--font-hi); border-left:1px solid var(--border); }
+.pg-tabs { display:flex; gap:6px; margin-bottom:14px; border-bottom:2px solid var(--border); }
+.pg-tabs button { border:0; background:none; padding:9px 16px; font:inherit; font-size:13px; font-weight:600; color:var(--text2); cursor:pointer; border-bottom:3px solid transparent; margin-bottom:-2px; }
+.pg-tabs button.on { color:var(--navy); border-bottom-color:var(--navy); }
+.pg-bar { display:flex; flex-wrap:wrap; gap:10px 14px; align-items:center; background:#fff; border:1px solid var(--border); border-radius:8px; padding:10px 14px; }
+.pg-bar label { display:inline-flex; align-items:center; gap:6px; font-size:12px; color:var(--navy2); font-weight:600; }
+.pg-act { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin:10px 0 12px; }
+.pg-act #pg-count { font-size:12.5px; color:var(--text2); margin-right:auto; }
+.pg-act .btn-sm:disabled { opacity:.5; cursor:not-allowed; }
+.pg-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(190px,1fr)); gap:12px; }
+.pg-gh { margin:16px 0 8px; font-size:13px; font-weight:800; color:var(--navy2); border-bottom:2px solid var(--border); padding-bottom:5px; }
+.pg-gh span { font-weight:500; color:var(--text3); font-size:12px; margin-left:6px; }
+.pg-card { position:relative; background:#fff; border:2px solid var(--border); border-radius:10px; overflow:hidden; transition:border-color .15s, box-shadow .15s; }
+.pg-card:hover { box-shadow:0 4px 14px rgba(0,0,0,.1); }
+.pg-card.on { border-color:#2563eb; box-shadow:0 0 0 2px rgba(37,99,235,.25); }
+.pg-th { position:relative; aspect-ratio:4/3; background:#e5e9f0; cursor:zoom-in; }
+.pg-th img { width:100%; height:100%; object-fit:cover; display:block; }
+.pg-ch { position:absolute; left:6px; bottom:6px; background:rgba(13,38,82,.88); color:#FFC83D; font-weight:800; font-size:13px; padding:3px 8px; border-radius:6px; }
+.pg-ch.est { background:rgba(60,60,60,.82); color:#fff; }
+.pg-ck { position:absolute; top:6px; right:6px; background:rgba(255,255,255,.92); border-radius:6px; padding:3px 5px; line-height:0; cursor:pointer; }
+.pg-ck input { width:18px; height:18px; cursor:pointer; }
+.pg-bd { padding:7px 9px 8px; font-size:12px; }
+.pg-l1 { font-weight:700; color:var(--text); } .pg-l1 span { font-weight:500; color:var(--text2); }
+.pg-l2 { color:var(--text2); margin-top:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.pg-l3 { color:var(--text3); font-size:11px; margin-top:2px; }
+.pg-pbar { height:8px; background:var(--bg2); border-radius:9px; overflow:hidden; } .pg-pbar i { display:block; height:100%; background:var(--navy); transition:width .2s; }
+.pg-ptx { font-size:12px; color:var(--text2); margin:6px 0 10px; }
+.ps-sec { margin:16px 0 0; padding-top:10px; border-top:1px dashed var(--border); font-size:12px; font-weight:800; color:var(--navy); }
+.ps-l { display:block; font-size:12px; font-weight:600; color:var(--text2); margin:12px 0 4px; }
+.ps-in { width:100%; box-sizing:border-box; padding:8px 10px; border:1px solid var(--border); border-radius:6px; font-size:13.5px; font-family:var(--font-hi); background:#fff; }
+.ps-in:focus { outline:none; border-color:var(--navy); }
+.ps-mini { font-size:11px; padding:2px 8px; margin-left:6px; border:1px solid var(--border); background:#fff; border-radius:4px; cursor:pointer; font-family:var(--font-hi); }
+.ps-chk { display:flex; align-items:center; gap:8px; font-size:13px; margin:14px 0 6px; cursor:pointer; }
+.ps-go { width:100%; margin-top:18px; padding:11px; border:none; border-radius:8px; background:var(--green-gov); color:#fff; font-size:14px; font-weight:700; cursor:pointer; font-family:var(--font-hi); }
+.ps-go:disabled { opacity:.6; cursor:wait; }
+.cu-bar { position:sticky; bottom:0; display:flex; align-items:center; gap:12px; background:#1f2a44; color:#fff; padding:12px 18px; border-radius:12px; margin-top:16px; box-shadow:0 -4px 18px rgba(0,0,0,.18); z-index:5; font-family:var(--font-hi); }
+.cu-del { background:#dc2626; color:#fff; border:none; padding:9px 18px; border-radius:8px; font-weight:700; cursor:pointer; font-family:var(--font-hi); font-size:13.5px; }
+.cu-del:disabled { opacity:.55; cursor:not-allowed; }
+.cu-card { background:#fff; border:1px solid var(--border); border-radius:12px; margin-top:14px; overflow:hidden; }
+.cu-head { display:flex; align-items:center; gap:12px; padding:12px 16px; background:#f7f8fb; border-bottom:1px solid var(--border); }
+.cu-grp { border-top:1px solid #eef0f4; }
+.cu-grp:first-child { border-top:none; }
+.cu-grow { display:flex; align-items:center; gap:10px; padding:9px 16px; font-size:13px; cursor:pointer; }
+.cu-grow:hover { background:#fafbfd; }
+.cu-files { display:none; padding:2px 16px 10px 46px; }
+.cu-files.open { display:block; }
+.cu-file { display:flex; align-items:center; gap:8px; padding:4px 0; font-size:12px; border-bottom:1px dashed #eef0f4; }
+.cu-sz { color:var(--text3); font-size:11.5px; white-space:nowrap; }
+.cu-tip { display:flex; align-items:center; gap:14px; background:linear-gradient(135deg,#fff7ed,#ffedd5); border:1px solid #fed7aa; color:#7c2d12; padding:14px 18px; border-radius:12px; margin:0 0 16px; font-family:var(--font-hi); }
+.ps-tag { background:#eef4ff; border:1px solid #d6e2fb; border-radius:8px; padding:9px 11px; font-size:12px; line-height:1.6; color:#1d3a6e; }
+@media (max-width: 800px) { .ps-body { flex-direction:column; overflow-y:auto; } .ps-prev { min-height:260px; } .ps-form { width:auto; border-left:none; } .ps-prev canvas { max-height:50vh; } }
 
 /* पुरानी tricolor पट्टी — नए design में नहीं */
 .tricolor-bar { display: none; }
@@ -1446,6 +1506,7 @@ tr.sec-row-new  td { background: #effcf6; }
     </div>
     <div class="header-right">
       <div id="hdr-build-ts" style="font-size:9px;color:#b3bccf;text-align:right;line-height:1.3;"></div>
+      <a id="hdr-apk" href="app/road-mgmt.apk" download hidden title="मोबाइल ऐप — फ़ोन में डाउनलोड करके इंस्टॉल करें">📱 Android ऐप</a>
       <div class="header-date" id="hdr-date"></div>
       <div id="hdr-user-info">
         <div>
@@ -1512,6 +1573,10 @@ tr.sec-row-new  td { background: #effcf6; }
       <span class="panel-icon">📦</span> Dump सड़कें
       <span class="panel-badge" style="background:#78350f;" id="pl-dump">—</span>
     </div>
+    <div class="panel-link" id="pl-cleanup-link" onclick="showPage('cleanup',null,this)" style="display:none;" title="समाप्त परियोजनाओं की पुरानी फ़ाइलें हटाकर सर्वर पर जगह बचाएँ">
+      <span class="panel-icon">🧹</span> Unused Delete
+      <span class="panel-badge" style="background:#b91c1c;display:none;" id="pl-cleanup">—</span>
+    </div>
   </div>
   <div class="panel-divider"></div>
   <div class="panel-section">
@@ -1572,6 +1637,8 @@ tr.sec-row-new  td { background: #effcf6; }
       <div class="stat-icon">✅</div>
     </div>
   </div>
+
+  <div id="dash-cleanup-tip" style="display:none;"></div>
 
   <div class="card">
     <div class="card-head">
@@ -1916,6 +1983,17 @@ tr.sec-row-new  td { background: #effcf6; }
         <span id="pdp-cnt-ltrs" style="font-size:10px;background:rgba(255,255,255,0.1);border-radius:9999px;padding:1px 8px;color:rgba(255,255,255,0.55);flex-shrink:0;">—</span>
       </div>
 
+      <!-- Survey -->
+      <div id="pdp-nav-survey" onclick="switchPdpPane('survey')"
+        style="display:flex;align-items:center;gap:10px;padding:10px 14px 10px 13px;cursor:pointer;border-left:3px solid transparent;color:rgba(255,255,255,0.65);font-size:13px;font-family:inherit;transition:all .15s;user-select:none;"
+        onmouseover="if(_pdpPane!=='survey')this.style.background='rgba(255,255,255,0.06)'"
+        onmouseout="if(_pdpPane!=='survey')this.style.background='transparent'">
+        <span style="font-size:16px;flex-shrink:0;">🧭</span>
+        <span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">सड़क सर्वे</span>
+        <span id="pdp-cnt-survey" style="font-size:10px;background:rgba(255,255,255,0.1);border-radius:9999px;padding:1px 8px;color:rgba(255,255,255,0.55);flex-shrink:0;">—</span>
+      </div>
+
+
     </nav>
   </div><!-- /sidebar -->
 
@@ -2017,6 +2095,9 @@ tr.sec-row-new  td { background: #effcf6; }
           </div>
         </div>
       </div>
+
+      <!-- Survey pane (मोबाइल ऐप से किया गया सड़क सर्वे) -->
+      <div id="pdp-content-survey" style="display:none;"><div id="pdp-survey-box"></div></div>
 
       <!-- Letters pane -->
       <div id="pdp-content-ltrs" style="display:none;">
@@ -2904,6 +2985,78 @@ tr.sec-row-new  td { background: #effcf6; }
   </div>
 </div>
 
+<!-- ══ PHOTO VIEWER + मुहर के साथ डाउनलोड ══
+     फोटो पर कुछ छपा नहीं होता — तारीख-समय/GPS 4_Documents.Photo_Meta (टैग) में रहते हैं।
+     यहाँ मूल टैग भरा मिलता है; चाहें तो बदलें, फिर मुहर लगी कॉपी डाउनलोड करें। -->
+<!-- सड़क सर्वे (मोबाइल ऐप से) — विवरण -->
+<div class="modal-overlay" id="survey-modal" style="z-index:310;" onclick="if(event.target===this)closeModal('survey-modal')">
+  <div class="modal" style="max-width:1100px;width:96vw;">
+    <div class="modal-header">
+      <div><div class="modal-title" id="sv-m-title">—</div><div class="modal-sub" id="sv-m-sub">—</div></div>
+      <div style="display:flex;gap:8px;align-items:center;">
+        <button class="btn-sm" onclick="svCsv()" style="background:#fff;">⬇ Excel (CSV)</button>
+        <button class="btn-sm" onclick="svPrint()" style="background:var(--navy);color:#fff;border-color:var(--navy);">🖨️ प्रिंट / PDF</button>
+        <button class="btn-sm" id="sv-m-del" onclick="svDelete()" style="background:#fef2f2;color:#b91c1c;border-color:#fecaca;">🗑 हटाएँ</button>
+        <div class="modal-close" onclick="closeModal('survey-modal')">✕</div>
+      </div>
+    </div>
+    <div class="modal-body" id="sv-m-body">—</div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="photo-stamp-modal" style="z-index:320;" onclick="if(event.target===this)closeModal('photo-stamp-modal')">
+  <div class="modal" style="max-width:1180px;width:96%;max-height:94vh;">
+    <div class="modal-header" style="background:linear-gradient(135deg,var(--navy2),var(--navy));flex-shrink:0;">
+      <div style="overflow:hidden;min-width:0;">
+        <div class="modal-title" id="ps-title" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">—</div>
+        <div class="modal-sub" id="ps-sub"></div>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;flex-shrink:0;">
+        <a id="ps-open" href="#" target="_blank" class="ps-hbtn">🔗 नए टैब में</a>
+        <a id="ps-orig" href="#" target="_blank" class="ps-hbtn">⬇ मूल फोटो</a>
+        <button type="button" id="ps-del" onclick="psDelete()" class="ps-hbtn" style="background:#b91c1c;border-color:#b91c1c;cursor:pointer;">🗑 हटाएँ</button>
+        <div class="modal-close" onclick="closeModal('photo-stamp-modal')">✕</div>
+      </div>
+    </div>
+    <div class="ps-body">
+      <div class="ps-prev">
+        <canvas id="ps-canvas"></canvas>
+        <div id="ps-msg" class="ps-msg">फोटो लोड हो रही है…</div>
+      </div>
+      <div class="ps-form">
+        <div class="ps-tag" id="ps-tag"></div>
+        <div class="ps-sec">ऊपर दाएँ — अलग रंग में</div>
+        <label class="ps-l">सड़क का नाम</label>
+        <input id="ps-t1" class="ps-in" oninput="psPreview()">
+        <div style="display:flex;gap:10px;">
+          <div style="flex:1;"><label class="ps-l">मार्ग ID</label><input id="ps-t2" class="ps-in" oninput="psPreview()"></div>
+          <div style="flex:1;"><label class="ps-l">चैनेज</label><input id="ps-ch" class="ps-in" placeholder="जैसे 2+350" oninput="psPreview()"></div>
+        </div>
+        <div style="display:flex;gap:10px;">
+          <div style="flex:1;"><label class="ps-l">अक्षरों का रंग</label><select id="ps-tc" class="ps-in" onchange="psPrefSave()"></select></div>
+          <div style="flex:1;"><label class="ps-l">पृष्ठभूमि</label><select id="ps-bg" class="ps-in" onchange="psPrefSave()"></select></div>
+        </div>
+        <div class="ps-sec">नीचे बाएँ — GPS कैमरा जैसा</div>
+        <label class="ps-l">स्थान का पता</label>
+        <div style="display:flex;gap:6px;align-items:center;"><input id="ps-pl" class="ps-in" style="flex:1;" placeholder="जैसे: ग्राम रामपुर, वाराणसी, उत्तर प्रदेश 221001" oninput="psPreview()"><button type="button" id="ps-geo" onclick="psGeo()" class="ps-mini" style="margin:0;padding:7px 10px;white-space:nowrap;">📍 पता लाएँ</button></div>
+        <div style="display:flex;gap:10px;">
+          <div style="flex:1.3;"><label class="ps-l">तारीख</label><input type="date" id="ps-d" class="ps-in" oninput="psPreview()"></div>
+          <div style="flex:1;"><label class="ps-l">समय</label><input type="time" id="ps-tm" class="ps-in" oninput="psPreview()"></div>
+        </div>
+        <div style="font-size:11.5px;color:var(--text3);margin-top:4px;"><span id="ps-orig-when"></span>
+          <button type="button" onclick="psReset()" class="ps-mini">मूल पर लौटें</button></div>
+        <label class="ps-chk"><input type="checkbox" id="ps-g" onchange="psPreview()"> GPS निर्देशांक छापें</label>
+        <div style="display:flex;gap:10px;">
+          <input id="ps-la" class="ps-in" placeholder="अक्षांश (lat)" oninput="psPreview()">
+          <input id="ps-lo" class="ps-in" placeholder="देशांतर (lng)" oninput="psPreview()">
+        </div>
+        <button type="button" id="ps-go" onclick="psDownload()" class="ps-go">⬇ मुहर के साथ डाउनलोड</button>
+        <div style="font-size:11px;color:var(--text3);margin-top:8px;line-height:1.5;">मूल फोटो नहीं बदलती — मुहर सिर्फ़ डाउनलोड की गई कॉपी पर लगती है।</div>
+      </div>
+    </div>
+  </div>
+</div>
+
 <!-- ══ LETTERS ══ -->
 <div class="page" id="page-letters">
   <div class="page-hdr">
@@ -3121,6 +3274,37 @@ tr.sec-row-new  td { background: #effcf6; }
 </div>
 
 <!-- ══ ANNUAL PLAN ══ -->
+<!-- ══ UNUSED DELETE (सफ़ाई) — सिर्फ़ Admin ══ -->
+<div class="page" id="page-cleanup">
+  <div class="page-hdr">
+    <div class="page-hdr-left">
+      <div class="page-title">🧹 Unused Delete — सर्वर पर जगह बचाएँ</div>
+      <div class="page-sub">समाप्त परियोजनाओं की पुरानी फ़ाइलें (फोटो, दस्तावेज़, पत्र व बिल की स्कैन) — चुनकर एक साथ हटाएँ</div>
+      <div class="page-hdr-title-line"></div>
+    </div>
+  </div>
+  <div class="filter-bar" style="flex-wrap:wrap;gap:10px;">
+    <label>समाप्त हुए:</label>
+    <select class="f-select" id="cu-age" onchange="renderCleanup()">
+      <option value="0">कभी भी (सभी समाप्त)</option>
+      <option value="6">6 माह से अधिक</option>
+      <option value="12" selected>1 वर्ष से अधिक</option>
+      <option value="24">2 वर्ष से अधिक</option>
+      <option value="36">3 वर्ष से अधिक</option>
+    </select>
+    <label style="display:flex;align-items:center;gap:6px;cursor:pointer;"><input type="checkbox" id="cu-dump" checked onchange="renderCleanup()"> Dump परियोजनाएँ भी</label>
+    <span style="flex:1;"></span>
+    <button class="btn-secondary" onclick="cuSelectAll(true)">☑ सब चुनें</button>
+    <button class="btn-secondary" onclick="cuSelectAll(false)">☐ कोई नहीं</button>
+  </div>
+  <div id="cu-suggest"></div>
+  <div id="cu-list"></div>
+  <div id="cu-bar" class="cu-bar" style="display:none;">
+    <div id="cu-bar-txt" style="flex:1;font-weight:600;"></div>
+    <button class="cu-del" id="cu-del" onclick="cuDelete()">🗑 चुनी हुई फ़ाइलें हटाएँ</button>
+  </div>
+</div>
+
 <div class="page" id="page-annualplan">
   <div class="page-hdr">
     <div class="page-hdr-left">
@@ -3134,6 +3318,8 @@ tr.sec-row-new  td { background: #effcf6; }
   <div style="display:flex;gap:6px;margin-bottom:14px;">
     <button id="plan-tab-btn-current" onclick="switchPlanTab('current')"
       style="padding:9px 18px;border-radius:8px 8px 0 0;border:1px solid var(--border);border-bottom:none;background:#fff;color:var(--navy);font-size:13px;font-weight:700;cursor:pointer;font-family:inherit;">📋 वर्तमान कार्ययोजना</button>
+    <button id="plan-tab-btn-survey" onclick="switchPlanTab('survey')"
+      style="padding:9px 18px;border-radius:8px 8px 0 0;border:1px solid var(--border);border-bottom:none;background:var(--bg2);color:var(--text2);font-size:13px;font-weight:700;cursor:pointer;font-family:inherit;">🧭 नई सड़क प्रस्ताव सर्वे <span id="plan-sv-cnt"></span></button>
     <button id="plan-tab-btn-old" onclick="switchPlanTab('old')"
       style="padding:9px 18px;border-radius:8px 8px 0 0;border:1px solid var(--border);border-bottom:none;background:var(--bg2);color:var(--text2);font-size:13px;font-weight:700;cursor:pointer;font-family:inherit;">🗄️ पुरानी कार्य योजना</button>
   </div>
@@ -3170,6 +3356,13 @@ tr.sec-row-new  td { background: #effcf6; }
     <div id="plan-list">
       <div style="text-align:center;color:var(--text3);padding:40px;">⏳ डेटा लोड हो रहा है...</div>
     </div>
+  </div>
+
+  <div id="plan-tab-content-survey" style="display:none;">
+    <div class="card"><div class="card-head"><div>
+      <div class="card-head-title">🧭 नई सड़क प्रस्ताव — सर्वे</div>
+      <div class="card-head-sub">मोबाइल ऐप से नई सड़क के लिए किए गए सर्वे — चैनेज-वार पुल, पुलिया, आबादी, रेलवे क्रॉसिंग, फोटो व GPS पथ</div>
+    </div></div><div style="padding:14px;" id="plan-survey-box"></div></div>
   </div>
 
   <div id="plan-tab-content-old" style="display:none;">
@@ -3366,6 +3559,7 @@ tr.sec-row-new  td { background: #effcf6; }
       <div class="modal-tab" onclick="switchTab('road','rprojects')">🏗️ परियोजनाएँ</div>
       <div class="modal-tab" onclick="switchTab('road','rdocs');renderRoadDocsTab(_secCurRid)">📁 दस्तावेज़</div>
       <div class="modal-tab" onclick="switchTab('road','rofficers');renderRoadOfficersTab(_secCurRid)">🏢 अन्य विभाग पत्राचार</div>
+      <div class="modal-tab" onclick="switchTab('road','rsurvey');renderRoadSurveyTab(_secCurRid)">🧭 सड़क सर्वे <span id="rsurvey-cnt"></span></div>
     </div>
     <div class="modal-body">
       <div class="tab-content active" id="rt-work">
@@ -3444,6 +3638,9 @@ tr.sec-row-new  td { background: #effcf6; }
           </select>
         </div>
         <div id="road-dept-letters">—</div>
+      </div>
+      <div class="tab-content" id="rt-rsurvey">
+        <div id="rsurvey-box">—</div>
       </div>
     </div>
   </div>
@@ -4691,6 +4888,15 @@ tr.sec-row-new  td { background: #effcf6; }
   document.getElementById('hdr-date').textContent = days[d.getDay()]+', '+d.getDate()+' '+months[d.getMonth()]+' '+d.getFullYear();
   var btsEl = document.getElementById('hdr-build-ts');
   if (btsEl && window._BUILD_TS) btsEl.textContent = 'v ' + window._BUILD_TS;
+  // मोबाइल ऐप (APK) डाउनलोड लिंक — app/apk.json मौजूद हो तभी दिखे
+  try {
+    if (/^https?:/.test(location.protocol)) fetch('app/apk.json', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+      var a = document.getElementById('hdr-apk'); if (!a || !j || !j.file) return;
+      a.href = 'app/' + j.file + '?v=' + j.versionCode;
+      a.title = 'मोबाइल ऐप v' + j.versionName + ' (' + (j.size / 1048576).toFixed(1) + ' MB, ' + j.date + ') — फ़ोन में डाउनलोड करके इंस्टॉल करें';
+      a.hidden = false;
+    }).catch(function () {});
+  } catch (e) {}
 })();
 
 // ── Data Store ───────────────────────────────────────────────
@@ -5170,7 +5376,7 @@ function showPage(name, navEl, panelEl) {
   document.getElementById('page-'+name).classList.add('active');
   if(navEl){ document.querySelectorAll('.nav-link').forEach(function(n){n.classList.remove('active');}); navEl.classList.add('active'); }
   if(panelEl){ document.querySelectorAll('.panel-link').forEach(function(n){n.classList.remove('active');}); panelEl.classList.add('active'); }
-  var fns={dashboard:renderDash,roads:renderRoads,projects:renderProj,documents:renderDocs,letters:renderLtrs,officers:renderOfcPage,finance:renderFin,annualplan:renderPlan,dumproads:renderDumpRoads,settings:renderSettings};
+  var fns={dashboard:renderDash,roads:renderRoads,projects:renderProj,documents:renderDocs,letters:renderLtrs,officers:renderOfcPage,finance:renderFin,annualplan:renderPlan,dumproads:renderDumpRoads,settings:renderSettings,cleanup:renderCleanup};
   if(fns[name]) fns[name]();
   try { localStorage.setItem('rms_page', name); } catch(e){}
 }
@@ -5400,6 +5606,8 @@ function _showApp() {
     var roleEl = document.getElementById('hdr-user-role');
     if (nameEl) nameEl.textContent = _currentUser.name || '—';
     if (roleEl) roleEl.textContent = _currentUser.role === 'admin' ? '👑 Admin' : '👤 User';
+    var cuL = document.getElementById('pl-cleanup-link');
+    if (cuL) cuL.style.display = _currentUser.role === 'admin' ? '' : 'none';
   }
 }
 
@@ -5670,6 +5878,9 @@ function loadData() {
           D.docCats   = secondary.docCats   || DEFAULT_DOC_CATS_JS.slice();
           D.convs       = (secondary.convs||[]).map(function(c){ if(!c.Conv_Status) c.Conv_Status='Open'; return c; });
           D.bills       = secondary.bills       || [];
+          D.surveys     = secondary.surveys     || [];
+          D.surveyPts   = secondary.surveyPts   || [];
+          svUpdateCounts();
           D.masters      = secondary.masters      || [];
           D.desigList    = D.masters.filter(function(m){return m.Type==='DESIG';}).map(function(m){return m.Value;});
           if (!D.desigList.length) D.desigList = ['मुख्य अभियंता','अधीक्षण अभियंता','अधिशासी अभियंता','सहायक अभियंता','अवर अभियंता','साइट सूपरवाइजर'];
@@ -6413,6 +6624,7 @@ function getRoadVS(rid){
 
 // ── Dashboard ────────────────────────────────────────────────
 function renderDash(){
+  try { cuUpdateTip(); } catch (e) {}
   var run=D.projects.filter(function(p){return (p.Status||'').trim().toLowerCase()==='running';});
   var dbp=document.getElementById('db-proj-body');
   dbp.innerHTML=run.length?run.map(function(p){return'<tr>'+
@@ -9181,13 +9393,13 @@ function renderPlan(){
 }
 
 function switchPlanTab(tab){
-  var curActive = (tab === 'current');
-  document.getElementById('plan-tab-content-current').style.display = curActive ? '' : 'none';
-  document.getElementById('plan-tab-content-old').style.display     = curActive ? 'none' : '';
-  var bC = document.getElementById('plan-tab-btn-current'), bO = document.getElementById('plan-tab-btn-old');
-  bC.style.background = curActive ? '#fff' : 'var(--bg2)'; bC.style.color = curActive ? 'var(--navy)' : 'var(--text2)';
-  bO.style.background = curActive ? 'var(--bg2)' : '#fff'; bO.style.color = curActive ? 'var(--text2)' : '#475569';
-  if (!curActive) renderOldPlanArchive('ap-oldplan-tbody', 'ap-oldplan-count');
+  ['current','survey','old'].forEach(function(t){
+    var on = t === tab, c = document.getElementById('plan-tab-content-'+t), b = document.getElementById('plan-tab-btn-'+t);
+    if (c) c.style.display = on ? '' : 'none';
+    if (b) { b.style.background = on ? '#fff' : 'var(--bg2)'; b.style.color = on ? (t==='old' ? '#475569' : 'var(--navy)') : 'var(--text2)'; }
+  });
+  if (tab === 'old') renderOldPlanArchive('ap-oldplan-tbody', 'ap-oldplan-count');
+  if (tab === 'survey') svRenderList('plan-survey-box', svListFor('new'), 'अभी नई सड़क का कोई सर्वे नहीं। मोबाइल ऐप → सर्वे → "नई सड़क" चुनकर प्रस्तावित मार्ग पर चलते हुए सर्वे करें।');
 }
 
 function applyPlanFilter(){
@@ -9978,6 +10190,7 @@ function openRoadModal(rid){
     '</tr>';
   }).join(''):'<tr><td colspan="7" style="text-align:center;color:var(--text3);">कोई परियोजना नहीं</td></tr>';
   renderRoadDocsTab(rid);
+  var _rsc = document.getElementById('rsurvey-cnt'); if (_rsc) { var _rsn = svListFor('road', rid).length; _rsc.textContent = _rsn ? '(' + _rsn + ')' : ''; }
   resetTabs('road');
   document.getElementById('road-modal').classList.add('open');
 }
@@ -10157,6 +10370,7 @@ function openProjDetailInline(pid) {
   _sc('pdp-cnt-doc-8',    _bills9.length);
   _sc('pdp-cnt-fin',      txns.length);
   _sc('pdp-cnt-ltrs',     ltrs.length);
+  _sc('pdp-cnt-survey',   svListFor('project', pid).length);
   [1,2,4,5,6,7].forEach(function(n) {
     var cn = String(n);
     _sc('pdp-cnt-doc-'+cn, _docs9.filter(function(d){ return (d.Category_No||d['Cat\nNo.'])===cn; }).length);
@@ -10512,15 +10726,982 @@ function submitUpload() {
   }
 }
 
+// ══════════════════════════════════════════════════════════════
+//  सड़क सर्वे (मोबाइल ऐप से) — वेबसाइट पर देखना / प्रिंट / Excel
+//  सड़क का सर्वे → सड़क में · परियोजना का → परियोजना में · नई सड़क का → वार्षिक योजना "प्रस्ताव सर्वे"
+// ══════════════════════════════════════════════════════════════
+var SV_TYPES_W = {
+  km: ['किमी पत्थर', '🪧'], culvert: ['पुलिया', '🕳️'], bridge: ['पुल', '🌉'], village: ['आबादी / गाँव', '🏘️'], market: ['बाज़ार', '🏪'],
+  rail: ['रेलवे क्रॉसिंग', '🚆'], junction: ['चौराहा / जंक्शन', '✳️'], school: ['स्कूल / कॉलेज', '🏫'], hospital: ['अस्पताल / PHC', '🏥'],
+  religious: ['धार्मिक स्थल', '🛕'], curve: ['तीव्र मोड़', '↪️'], damage: ['क्षति / गड्ढे', '⚠️'], drain: ['नाली / ड्रेन', '💧'],
+  encroach: ['अतिक्रमण', '🚧'], utility: ['बिजली खंभा / ट्रांसफ़ॉर्मर', '⚡'], water: ['हैंडपंप / टंकी', '🚰'], tree: ['पेड़', '🌳'], other: ['अन्य', '📍']
+};
+var SV_PURP_W = { road: 'सड़क सर्वे', project: 'परियोजना सर्वे', 'new': 'नई सड़क प्रस्ताव' };
+var _svCur = null;
+function svT(k) { return SV_TYPES_W[k] || [k || 'बिंदु', '📍']; }
+function svNum(v) { var n = parseFloat(String(v == null ? '' : v).replace(/,/g, '')); return isNaN(n) ? 0 : n; }
+function fmtCh(m) { m = Math.max(0, Math.round(+m || 0)); return Math.floor(m / 1000) + '+' + String(m % 1000).padStart(3, '0'); }
+function svEsc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+function svName(s) {
+  if (!s) return '';
+  if (s.Title) return String(s.Title);
+  var r = (D.roads || []).find(function (x) { return String(x.Road_ID) === String(s.Road_ID); });
+  var p = (D.projects || []).find(function (x) { return x.Project_ID === s.Project_ID; });
+  return s.New_Road_Name || (r && r.Road_Name) || (p && pname(p)) || s.Survey_ID;
+}
+function svDecodeTrack(str) {
+  return String(str || '').split(';').map(function (p) { var a = p.split(','); return a.length >= 2 ? [+a[0], +a[1], +(a[2] || 0)] : null; })
+    .filter(function (p) { return p && isFinite(p[0]) && isFinite(p[1]) && (p[0] || p[1]); });
+}
+function svListFor(kind, id) {
+  return (D.surveys || []).filter(function (s) {
+    var pu = s.Purpose || 'road';
+    if (kind === 'new') return pu === 'new';
+    if (kind === 'project') return pu === 'project' && s.Project_ID === id;
+    return pu === 'road' && String(s.Road_ID) === String(id);
+  }).sort(function (a, b) { return String(b.Started_At || '').localeCompare(String(a.Started_At || '')); });
+}
+function svPts(id) { return (D.surveyPts || []).filter(function (p) { return p.Survey_ID === id; }).sort(function (a, b) { return svNum(a.Chainage_M) - svNum(b.Chainage_M); }); }
+function svPhotos(id) {
+  return (D.docs || []).filter(function (d) { var t = _psTag(d); return t && t.sv === id; })
+    .sort(function (a, b) { return svNum((_psTag(a) || {}).ch) - svNum((_psTag(b) || {}).ch); });
+}
+function svWhenW(s) { var t = String(s.Started_At || ''); return t.length >= 10 ? t.slice(8, 10) + '/' + t.slice(5, 7) + '/' + t.slice(0, 4) : t; }
+function svUpdateCounts() {
+  var n = svListFor('new').length, el = document.getElementById('plan-sv-cnt');
+  if (el) el.textContent = n ? '(' + n + ')' : '';
+}
+function renderRoadSurveyTab(rid) {
+  svRenderList('rsurvey-box', svListFor('road', rid), 'इस सड़क का अभी कोई सर्वे नहीं। मोबाइल ऐप → सर्वे → "सड़क" चुनकर सड़क पर चलते हुए चैनेज-वार सर्वे करें।');
+}
+function svRenderList(boxId, list, emptyMsg) {
+  var box = document.getElementById(boxId); if (!box) return;
+  if (!list.length) { box.innerHTML = '<div style="text-align:center;color:var(--text3);padding:34px 16px;font-size:13px;">🧭 ' + svEsc(emptyMsg) + '</div>'; return; }
+  box.innerHTML = '<div style="overflow-x:auto;"><table class="tbl" style="width:100%;"><thead><tr><th>सर्वे</th><th style="width:150px;">चैनेज</th><th style="width:80px;text-align:right;">लंबाई</th>' +
+    '<th style="width:60px;text-align:center;">बिंदु</th><th style="width:60px;text-align:center;">फोटो</th><th style="width:90px;">दिनांक</th><th style="width:80px;">स्थिति</th><th style="width:70px;"></th></tr></thead><tbody>' +
+    list.map(function (s) {
+      var id = svEsc(s.Survey_ID), st = svNum(s.Start_Chainage_M), en = svNum(s.End_Chainage_M);
+      return '<tr><td><span class="link-cell" onclick="openSurveyModal(\'' + id + '\')">' + svEsc(svName(s)) + '</span><div style="font-size:11px;color:var(--text3);">' + svEsc(SV_PURP_W[s.Purpose] || '') + (s.Surveyed_By ? ' · ' + svEsc(s.Surveyed_By) : '') + '</div></td>' +
+        '<td style="font-family:var(--font-en);">' + fmtCh(st) + ' – ' + fmtCh(en) + '</td><td style="text-align:right;font-family:var(--font-en);">' + ((en - st) / 1000).toFixed(2) + ' km</td>' +
+        '<td style="text-align:center;">' + svPts(s.Survey_ID).length + '</td><td style="text-align:center;">' + svPhotos(s.Survey_ID).length + '</td>' +
+        '<td style="font-size:12px;">' + svEsc(svWhenW(s)) + '</td><td>' + (s.Status === 'Completed' ? '<span class="badge" style="background:#dcf5e4;color:#157a3c;">पूर्ण</span>' : '<span class="badge" style="background:#fff1d6;color:#a45a06;">चालू/अधूरा</span>') + '</td>' +
+        '<td><button class="btn-sm" onclick="openSurveyModal(\'' + id + '\')">देखें</button></td></tr>';
+    }).join('') + '</tbody></table></div>';
+}
+
+// चैनेज-पट्टी (linear strip) — SVG
+function svStripSvg(s, pts, W) {
+  W = W || 1000;
+  var st = svNum(s.Start_Chainage_M), en = Math.max(svNum(s.End_Chainage_M), st + 1);
+  pts.forEach(function (p) { en = Math.max(en, svNum(p.Chainage_M), svNum(p.Chainage_To_M)); });
+  var L = 30, R = W - 30, H = 112, y = 70;
+  var x = function (m) { return L + (Math.min(Math.max(m, st), en) - st) / (en - st) * (R - L); };
+  var h = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + W + ' ' + H + '" style="width:100%;height:auto;font-family:sans-serif;">';
+  h += '<rect x="' + L + '" y="' + (y - 7) + '" width="' + (R - L) + '" height="14" rx="7" fill="#64748b"/>';
+  h += '<line x1="' + L + '" y1="' + y + '" x2="' + R + '" y2="' + y + '" stroke="#fff" stroke-width="1.5" stroke-dasharray="10 8"/>';
+  var span = en - st, step = span > 20000 ? 5000 : span > 8000 ? 2000 : span > 3000 ? 1000 : span > 1200 ? 500 : 100;
+  for (var m = Math.ceil(st / step) * step; m <= en; m += step) {
+    h += '<line x1="' + x(m) + '" y1="' + (y + 9) + '" x2="' + x(m) + '" y2="' + (y + 16) + '" stroke="#475569"/><text x="' + x(m) + '" y="' + (y + 29) + '" font-size="11" text-anchor="middle" fill="#475569">' + fmtCh(m) + '</text>';
+  }
+  var lane = 0;
+  pts.forEach(function (p) {
+    var a = svNum(p.Chainage_M), b = String(p.Chainage_To_M || '') !== '' ? svNum(p.Chainage_To_M) : null, t = svT(p.Type);
+    if (b != null && b > a) h += '<rect x="' + x(a) + '" y="' + (y - 7) + '" width="' + Math.max(2, x(b) - x(a)) + '" height="14" fill="' + (p.Type === 'damage' || p.Type === 'encroach' ? '#dc2626' : '#f59e0b') + '" opacity=".85"><title>' + svEsc(t[0] + ' ' + fmtCh(a) + '–' + fmtCh(b)) + '</title></rect>';
+    var ly = lane % 2 ? 18 : 40; lane++;
+    h += '<line x1="' + x(a) + '" y1="' + (ly + 6) + '" x2="' + x(a) + '" y2="' + (y - 8) + '" stroke="#94a3b8" stroke-width="1"/>' +
+      '<text x="' + x(a) + '" y="' + ly + '" font-size="15" text-anchor="middle"><title>' + svEsc(t[0] + (p.Detail ? ' — ' + p.Detail : '') + ' @ ' + fmtCh(a)) + '</title>' + t[1] + '</text>';
+  });
+  return h + '</svg>';
+}
+// GPS पथ — SVG (बिना नक्शा-टाइल; Google Maps लिंक साथ में)
+function svTrackSvg(tr, pts, W, H) {
+  W = W || 520; H = H || 340;
+  var all = tr.map(function (p) { return [p[0], p[1]]; });
+  pts.forEach(function (p) { if (svNum(p.Lat) && svNum(p.Lng)) all.push([svNum(p.Lat), svNum(p.Lng)]); });
+  if (!all.length) return '<div style="height:' + H + 'px;display:flex;align-items:center;justify-content:center;color:var(--text3);font-size:13px;background:#f8fafc;border-radius:8px;">GPS पथ दर्ज नहीं</div>';
+  var la0 = Infinity, la1 = -Infinity, lo0 = Infinity, lo1 = -Infinity;
+  all.forEach(function (p) { la0 = Math.min(la0, p[0]); la1 = Math.max(la1, p[0]); lo0 = Math.min(lo0, p[1]); lo1 = Math.max(lo1, p[1]); });
+  var k = Math.cos((la0 + la1) / 2 * Math.PI / 180), w = Math.max((lo1 - lo0) * k, 0.0003), hh = Math.max(la1 - la0, 0.0003), pad = 22;
+  var sc = Math.min((W - pad * 2) / w, (H - pad * 2) / hh), ox = (W - w * sc) / 2, oy = (H - hh * sc) / 2;
+  var X = function (p) { return (ox + (p[1] - lo0) * k * sc).toFixed(1); }, Y = function (p) { return (H - oy - (p[0] - la0) * sc).toFixed(1); };
+  var s = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + W + ' ' + H + '" style="width:100%;height:auto;background:#f8fafc;border-radius:8px;border:1px solid var(--border);">';
+  if (tr.length > 1) s += '<polyline fill="none" stroke="#1f4b8f" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" points="' + tr.map(function (p) { return X(p) + ',' + Y(p); }).join(' ') + '"/>';
+  if (tr.length) {
+    s += '<circle cx="' + X(tr[0]) + '" cy="' + Y(tr[0]) + '" r="7" fill="#157a3c"/><circle cx="' + X(tr[tr.length - 1]) + '" cy="' + Y(tr[tr.length - 1]) + '" r="7" fill="#b91c1c"/>';
+  }
+  pts.forEach(function (p) { if (svNum(p.Lat) && svNum(p.Lng)) { var q = [svNum(p.Lat), svNum(p.Lng)]; s += '<text x="' + X(q) + '" y="' + Y(q) + '" font-size="16" text-anchor="middle" dominant-baseline="middle"><title>' + svEsc(svT(p.Type)[0] + ' @ ' + fmtCh(p.Chainage_M)) + '</title>' + svT(p.Type)[1] + '</text>'; } });
+  // पैमाना
+  var mPerPx = 1 / sc * 111320, bar = [50, 100, 200, 500, 1000, 2000, 5000].filter(function (v) { return v / mPerPx < W / 3; }).pop() || 50;
+  s += '<line x1="14" y1="' + (H - 12) + '" x2="' + (14 + bar / mPerPx) + '" y2="' + (H - 12) + '" stroke="#334155" stroke-width="3"/><text x="14" y="' + (H - 18) + '" font-size="11" fill="#334155">' + (bar >= 1000 ? bar / 1000 + ' km' : bar + ' m') + '</text>';
+  return s + '</svg>';
+}
+
+function openSurveyModal(id) {
+  var s = (D.surveys || []).find(function (x) { return x.Survey_ID === id; }); if (!s) return;
+  _svCur = s;
+  var pts = svPts(id), ph = svPhotos(id), tr = svDecodeTrack(s.Track);
+  var road = (D.roads || []).find(function (r) { return String(r.Road_ID) === String(s.Road_ID); });
+  var prj = (D.projects || []).find(function (p) { return p.Project_ID === s.Project_ID; });
+  var st = svNum(s.Start_Chainage_M), en = svNum(s.End_Chainage_M);
+  document.getElementById('sv-m-title').textContent = '🧭 ' + svName(s);
+  document.getElementById('sv-m-sub').textContent = [SV_PURP_W[s.Purpose] || '', road ? 'सड़क: ' + road.Road_Name : (s.New_Road_Name ? 'प्रस्तावित: ' + s.New_Road_Name : ''), prj ? 'परियोजना: ' + pname(prj) : '', 'दिनांक ' + svWhenW(s), s.Surveyed_By ? 'सर्वेकर्ता: ' + s.Surveyed_By : ''].filter(Boolean).join('  ·  ');
+  var chip = function (v, l) { return '<div style="flex:1;min-width:110px;background:#f8fafc;border:1px solid var(--border);border-radius:8px;padding:10px 12px;"><div style="font-size:17px;font-weight:800;font-family:var(--font-en);color:var(--navy);">' + v + '</div><div style="font-size:11px;color:var(--text3);">' + l + '</div></div>'; };
+  var gm = tr.length ? '<a target="_blank" href="https://www.google.com/maps/dir/' + tr[0][0] + ',' + tr[0][1] + '/' + tr[tr.length - 1][0] + ',' + tr[tr.length - 1][1] + '" style="font-size:12px;color:var(--navy);font-weight:600;">🗺️ Google Maps पर शुरुआत → अंत</a>' : '';
+  var h = '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">' + chip(fmtCh(st) + ' – ' + fmtCh(en), 'चैनेज') + chip(((en - st) / 1000).toFixed(2) + ' km', 'सर्वे लंबाई') + chip(pts.length, 'दर्ज बिंदु') + chip(ph.length, 'फोटो') + chip(s.Status === 'Completed' ? 'पूर्ण' : 'चालू/अधूरा', 'स्थिति') + '</div>';
+  if (s.Remarks) h += '<div style="font-size:12.5px;background:#fffbeb;border:1px solid #fde68a;border-radius:8px;padding:8px 12px;margin-bottom:12px;">📝 ' + svEsc(s.Remarks) + '</div>';
+  h += '<div style="font-size:12px;font-weight:700;color:var(--navy);margin:4px 0 4px;">चैनेज-पट्टी</div><div style="background:#fff;border:1px solid var(--border);border-radius:8px;padding:6px 8px;margin-bottom:12px;">' + svStripSvg(s, pts) + '</div>';
+  h += '<div style="display:grid;grid-template-columns:minmax(260px,1fr) 1.6fr;gap:14px;align-items:start;">' +
+    '<div><div style="font-size:12px;font-weight:700;color:var(--navy);margin-bottom:4px;">GPS पथ <span style="font-weight:400;color:var(--text3);">(हरा = शुरुआत, लाल = अंत)</span></div>' + svTrackSvg(tr, pts) + '<div style="margin-top:6px;">' + gm + '</div></div>' +
+    '<div style="overflow-x:auto;"><table class="tbl" style="width:100%;font-size:12.5px;"><thead><tr><th style="width:34px;">क्र.</th><th style="width:72px;">चैनेज</th><th style="width:72px;">तक</th><th>प्रकार / विवरण</th><th style="width:70px;">ओर</th><th>आकार / टिप्पणी</th></tr></thead><tbody>' +
+    (pts.length ? pts.map(function (p, i) {
+      var t = svT(p.Type), gl = svNum(p.Lat) ? ' <a target="_blank" title="नक्शे पर" href="https://www.google.com/maps?q=' + p.Lat + ',' + p.Lng + '">📍</a>' : '';
+      return '<tr><td>' + (i + 1) + '</td><td style="font-family:var(--font-en);font-weight:700;">' + fmtCh(p.Chainage_M) + '</td><td style="font-family:var(--font-en);">' + (String(p.Chainage_To_M || '') !== '' ? fmtCh(p.Chainage_To_M) : '') + '</td>' +
+        '<td>' + t[1] + ' <b>' + svEsc(t[0]) + '</b>' + (p.Detail ? ' — ' + svEsc(p.Detail) : '') + gl + '</td><td>' + svEsc(p.Side || '') + '</td><td>' + svEsc([p.Size, p.Remarks].filter(Boolean).join(' · ')) + '</td></tr>';
+    }).join('') : '<tr><td colspan="6" style="text-align:center;color:var(--text3);padding:20px;">कोई बिंदु दर्ज नहीं</td></tr>') + '</tbody></table></div></div>';
+  h += '<div style="font-size:12px;font-weight:700;color:var(--navy);margin:16px 0 6px;">📸 फोटो — चैनेज / तारीख वार</div><div id="sv-m-gal"></div>';
+  document.getElementById('sv-m-body').innerHTML = h;
+  pgRender('sv-m-gal', 's:' + id, svName(s), ph, [s], 'इस सर्वे में फोटो नहीं।');
+  document.getElementById('survey-modal').classList.add('open');
+}
+function svCsv() {
+  var s = _svCur; if (!s) return;
+  var q = function (v) { v = String(v == null ? '' : v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+  var rows = [['सर्वे', svName(s)], ['प्रकार', SV_PURP_W[s.Purpose] || ''], ['चैनेज', fmtCh(s.Start_Chainage_M) + ' से ' + fmtCh(s.End_Chainage_M)], ['दिनांक', svWhenW(s)], [],
+    ['चैनेज (किमी)', 'तक (किमी)', 'प्रकार', 'विवरण', 'किस ओर', 'आकार/माप', 'टिप्पणी', 'अक्षांश', 'देशांतर', 'समय']];
+  svPts(s.Survey_ID).forEach(function (p) { rows.push([fmtCh(p.Chainage_M), String(p.Chainage_To_M || '') !== '' ? fmtCh(p.Chainage_To_M) : '', svT(p.Type)[0], p.Detail, p.Side, p.Size, p.Remarks, p.Lat, p.Lng, String(p.Time || '').replace('T', ' ')]); });
+  var blob = new Blob(['﻿' + rows.map(function (r) { return r.map(q).join(','); }).join('\r\n')], { type: 'text/csv' });
+  var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'Survey_' + s.Survey_ID + '.csv'; document.body.appendChild(a); a.click(); a.remove();
+}
+function svPrint() {
+  var s = _svCur; if (!s) return;
+  var pts = svPts(s.Survey_ID), tr = svDecodeTrack(s.Track);
+  var w = window.open('', '_blank'); if (!w) { showToast('Popup रुका है — अनुमति दें'); return; }
+  var rows = pts.map(function (p, i) {
+    var t = svT(p.Type);
+    return '<tr><td>' + (i + 1) + '</td><td><b>' + fmtCh(p.Chainage_M) + '</b></td><td>' + (String(p.Chainage_To_M || '') !== '' ? fmtCh(p.Chainage_To_M) : '') + '</td><td>' + t[1] + ' ' + svEsc(t[0]) + (p.Detail ? ' — ' + svEsc(p.Detail) : '') + '</td><td>' + svEsc(p.Side || '') + '</td><td>' + svEsc([p.Size, p.Remarks].filter(Boolean).join(' · ')) + '</td><td style="font-size:10px">' + (svNum(p.Lat) ? (+p.Lat).toFixed(5) + ', ' + (+p.Lng).toFixed(5) : '') + '</td></tr>';
+  }).join('');
+  w.document.write('<!DOCTYPE html><html lang="hi"><head><meta charset="utf-8"><title>सर्वे — ' + svEsc(svName(s)) + '</title><style>body{font-family:"Noto Sans Devanagari",sans-serif;margin:18px;color:#0f172a}h2{margin:0 0 4px}.sub{color:#475569;font-size:12px;margin-bottom:10px}table{width:100%;border-collapse:collapse;font-size:12px}th,td{border:1px solid #94a3b8;padding:4px 6px;text-align:left}th{background:#e2e8f0}.g{display:grid;grid-template-columns:1fr;gap:10px}@page{size:A4 landscape;margin:10mm}</style></head><body>' +
+    '<h2>सड़क सर्वे — ' + svEsc(svName(s)) + '</h2><div class="sub">' + svEsc(document.getElementById('sv-m-sub').textContent) + ' · चैनेज ' + fmtCh(s.Start_Chainage_M) + ' से ' + fmtCh(s.End_Chainage_M) + ' (' + ((svNum(s.End_Chainage_M) - svNum(s.Start_Chainage_M)) / 1000).toFixed(2) + ' km)</div>' +
+    '<div class="g">' + svStripSvg(s, pts, 1100) + '</div><table><thead><tr><th>क्र.</th><th>चैनेज</th><th>तक</th><th>प्रकार / विवरण</th><th>ओर</th><th>आकार / टिप्पणी</th><th>GPS</th></tr></thead><tbody>' + (rows || '<tr><td colspan="7">कोई बिंदु नहीं</td></tr>') + '</tbody></table>' +
+    (tr.length ? '<div style="max-width:620px;margin-top:12px;page-break-inside:avoid">' + svTrackSvg(tr, pts, 620, 380) + '</div>' : '') +
+    '<script>setTimeout(function(){window.print()},400)<\/script></body></html>');
+  w.document.close();
+}
+function svDelete() {
+  var s = _svCur; if (!s) return;
+  appAsk({ title: 'सर्वे हटाएँ?', msg: '"' + svName(s) + '" और इसके ' + svPts(s.Survey_ID).length + ' बिंदु हट जाएँगे।', note: 'फोटो सड़क/परियोजना के दस्तावेज़ में बनी रहेंगी।', kind: 'danger', okText: 'हाँ, हटाएँ' }).then(function (ok) {
+    if (!ok) return;
+    _opStart();
+    google.script.run
+      .withSuccessHandler(function (r) {
+        _opEnd();
+        if (r && r.success === false) { alert('❌ ' + (r.msg || 'नहीं हटा')); return; }
+        D.surveys = (D.surveys || []).filter(function (x) { return x.Survey_ID !== s.Survey_ID; });
+        D.surveyPts = (D.surveyPts || []).filter(function (x) { return x.Survey_ID !== s.Survey_ID; });
+        closeModal('survey-modal'); showToast('सर्वे हटाया गया');
+        svUpdateCounts();
+        if (_secCurRid) renderRoadSurveyTab(_secCurRid);
+        if (_pdpPane === 'survey' && _pdpActive) switchPdpPane('survey');
+        if (document.getElementById('plan-tab-content-survey') && document.getElementById('plan-tab-content-survey').style.display !== 'none') switchPlanTab('survey');
+      })
+      .withFailureHandler(function (e) { _opEnd(); alert('❌ ' + (e.message || e)); })
+      .deleteSurvey(s.Survey_ID);
+  });
+}
+
+// ── मोबाइल ऐप (या दूसरे user) से आए बदलाव अपने-आप दिखें ──
+// हर 30 सेकंड (और टैब पर लौटने पर) सर्वर का "आख़िरी बदलाव-समय" देखते हैं; बदला हो तो फोटो/दस्तावेज़/सर्वे आदि चुपचाप ताज़ा
+var _live = { stamp: '', busy: false };
+function _liveStamp() {
+  if (!window.__BASE__ || typeof SB_TOKEN === 'undefined' || !SB_TOKEN) return Promise.resolve('');
+  return fetch(window.__BASE__ + '/api/db', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ op: 'mainStamp', token: SB_TOKEN, args: {} }) })
+    .then(function (r) { return r.json(); }).then(function (j) { return j && j.ok ? String(j.result || '') : ''; }).catch(function () { return ''; });
+}
+function liveRefresh() {
+  if (_live.busy || document.hidden || !D || !D.docs) return;
+  _liveStamp().then(function (st) {
+    if (!st) return;
+    if (!_live.stamp) { _live.stamp = st; return; }
+    if (st === _live.stamp || _pendingOps > 0) return;
+    _live.stamp = st;
+    _live.busy = true;
+    try { if (typeof RS_ !== 'undefined') { delete RS_.data.main; } CacheService.getScriptCache().removeAll([CACHE_KEY_P, CACHE_KEY_S]); } catch (e) {}
+    var nd = (D.docs || []).length, ns = (D.surveys || []).length;
+    google.script.run.withSuccessHandler(function (sec) {
+      _live.busy = false;
+      if (!sec) return;
+      ['sections', 'projRoads', 'docs', 'finance', 'plan', 'bills', 'surveys', 'surveyPts'].forEach(function (k) { if (sec[k]) D[k] = sec[k]; });
+      if (sec.convs) D.convs = sec.convs.map(function (c) { if (!c.Conv_Status) c.Conv_Status = 'Open'; return c; });
+      try { svUpdateCounts(); } catch (e) {}
+      // खुली परियोजना: गिनती + फोटो/दस्तावेज़/सर्वे वाला हिस्सा ताज़ा (फ़ॉर्म वाले हिस्से नहीं छेड़ते)
+      var box = document.getElementById('pdp-docs-container');
+      if (_pdpActive && box && box.offsetParent !== null) {
+        var pd = D.docs.filter(function (d) { return d.Project_ID === _pdpActive; });
+        ['1', '2', '4', '5', '6', '7'].forEach(function (cn) { var el = document.getElementById('pdp-cnt-doc-' + cn); if (el) { var n = pd.filter(function (d) { return (d.Category_No || d['Cat\nNo.']) === cn; }).length; el.textContent = n > 0 ? String(n) : '—'; } });
+        var se = document.getElementById('pdp-cnt-survey'); if (se) { var n2 = svListFor('project', _pdpActive).length; se.textContent = n2 > 0 ? String(n2) : '—'; }
+        if (_pdpPane && _pdpPane.indexOf('doc-') === 0 && _pdpPane !== 'doc-8' && _pdpPane !== 'doc-conv' && !(_pgS['pdp-photos-box'] || {}).busy) renderPdpDocCat(_pdpActive, _pdpPane.substring(4));
+        else if (_pdpPane === 'survey') svRenderList('pdp-survey-box', svListFor('project', _pdpActive), 'इस परियोजना का अभी कोई सर्वे नहीं।');
+      }
+      var dn = D.docs.length - nd, sn = (D.surveys || []).length - ns;
+      if (dn > 0 || sn > 0) showToast('📲 ' + [dn > 0 ? dn + ' नई फोटो/फ़ाइल' : '', sn > 0 ? sn + ' नया सर्वे' : ''].filter(Boolean).join(', ') + ' आए — सूची अपडेट हुई');
+    }).withFailureHandler(function () { _live.busy = false; }).getSecondaryData();
+  });
+}
+setInterval(liveRefresh, 30000);
+document.addEventListener('visibilitychange', function () { if (!document.hidden) setTimeout(liveRefresh, 500); });
+
+// ── फोटो गैलरी (परियोजना / सड़क / सर्वे-प्रस्ताव): चैनेज / तारीख / पता — क्रम, समूह, फ़िल्टर, एक साथ ZIP, सूची प्रिंट ──
+// हर जगह (box) की अपनी स्थिति: _pgS[boxId];  _pg = अभी जिस box पर काम हो रहा है
+var _pgS = {}, _pg = null, _pgFiles = 0;
+function pgUse(box) { _pg = _pgS[box] || _pg; return _pg; }
+function _pgEl(id, P) { P = P || _pg; var b = P && document.getElementById(P.box); return b ? b.querySelector('#' + id) : null; }
+function _pgH(P) { return 'pgUse(\'' + (P || _pg).box + '\');'; }
+function _pgIsImg(d) { return /\.(jpe?g|png|webp)$/i.test(String(d.File_Name || '')) || /\.(jpe?g|png|webp)(\?|$)/i.test(String(d.Drive_Link || '')); }
+function _pgLink(d) { return String(d.Drive_Link || d['Google_Drive\nLink'] || ''); }
+// परियोजना: Site Photographs (Cat 7) या बिना श्रेणी वाली फोटो
+function pgDocsFor(pid) { return (D.docs || []).filter(function (d) { var c = String(d.Category_No || d['Cat\nNo.'] || ''); return String(d.Project_ID || '').trim() === pid && _pgLink(d) && _pgIsImg(d) && (c === '7' || !c); }); }
+// सड़क: सड़क की अपनी फोटो (Road_IDs में) + इस सड़क के किसी सर्वे में खींची फोटो
+function pgRoadDocs(rid) {
+  var svIds = {}; (D.surveys || []).forEach(function (s) { if (String(s.Road_ID) === String(rid)) svIds[s.Survey_ID] = 1; });
+  return (D.docs || []).filter(function (d) {
+    if (!_pgLink(d) || !_pgIsImg(d)) return false;
+    var own = !String(d.Project_ID || '').trim() && String(d.Road_IDs || '').split(',').some(function (x) { return x.trim() === String(rid); });
+    var t = _psTag(d);
+    return own || !!(t && t.sv && svIds[t.sv]);
+  });
+}
+function pgRoadSurveys(rid) { return (D.surveys || []).filter(function (s) { return String(s.Road_ID) === String(rid); }); }
+// मुहर के ऊपर वाली सड़क: सर्वे टैग → Road_IDs → परियोजना की अकेली सड़क
+function _pgRoadFor(d, tag) {
+  var pid = String(d.Project_ID || '').trim(), rid = String(d.Road_IDs || '').split(',')[0].trim();
+  var road = rid ? (D.roads || []).find(function (r) { return String(r.Road_ID) === rid; }) : null;
+  var svr = tag.sv ? (D.surveys || []).find(function (s) { return String(s.Survey_ID) === String(tag.sv); }) : (rid ? (D.surveys || []).find(function (s) { return String(s.Survey_ID) === rid; }) : null);
+  if (svr && svr.Road_ID) road = (D.roads || []).find(function (r) { return String(r.Road_ID) === String(svr.Road_ID); }) || road;
+  if (!road && pid) { var prs = (D.projRoads || []).filter(function (x) { return x.Project_ID === pid; }); if (prs.length === 1) road = (D.roads || []).find(function (r) { return String(r.Road_ID) === String(prs[0].Road_ID); }) || null; }
+  return { road: road, svr: svr };
+}
+// टैग में चैनेज न हो तो सर्वे-पथ से अनुमान (60 m के अंदर निकटतम बिंदु)
+function _pgNearCh(tracks, lat, lng) {
+  var best = null, bd = 60, k = Math.cos(lat * Math.PI / 180);
+  tracks.forEach(function (tr) { tr.forEach(function (p) {
+    var dy = (p[0] - lat) * 111320, dx = (p[1] - lng) * 111320 * k, dd = Math.sqrt(dx * dx + dy * dy);
+    if (dd < bd) { bd = dd; best = p[2]; }
+  }); });
+  return best;
+}
+function _pgBuild(docs, svs) {
+  var tracks = (svs || []).map(function (s) { return svDecodeTrack(s.Track); }).filter(function (t) { return t.length; });
+  return docs.map(function (d) {
+    var tag = _psTag(d) || {}, ch = tag.ch != null ? +tag.ch : null, est = false;
+    if (ch == null && tag.lat != null && tracks.length) { var e = _pgNearCh(tracks, +tag.lat, +tag.lng); if (e != null) { ch = e; est = true; } }
+    var iso = tag.t ? String(tag.t).slice(0, 16) : (_psDmyToIso(d.Upload_Date) || '');
+    return { d: d, tag: tag, ch: ch, est: est, iso: iso, day: iso.slice(0, 10), link: _pgLink(d), id: String(d.Doc_ID || _pgLink(d)) };
+  });
+}
+function _pgDmy(iso) { return iso ? iso.slice(8, 10) + '/' + iso.slice(5, 7) + '/' + iso.slice(0, 4) : '—'; }
+function _pgFiltered(P) {
+  P = P || _pg;
+  var q = P.q.toLowerCase();
+  var a = P.items.filter(function (x) {
+    if (P.from && (!x.day || x.day < P.from)) return false;
+    if (P.to && (!x.day || x.day > P.to)) return false;
+    if (P.sort === 'chonly' && x.ch == null) return false;
+    if (q && (String(x.d.File_Name || '') + ' ' + (x.tag.addr || '') + ' ' + (x.d.Sub_Type || '')).toLowerCase().indexOf(q) < 0) return false;
+    return true;
+  });
+  var byCh = function (a, b) { var A = a.ch == null ? 1e12 : a.ch, B = b.ch == null ? 1e12 : b.ch; return A - B || a.iso.localeCompare(b.iso); };
+  if (P.sort === 'ch' || P.sort === 'chonly') a.sort(byCh);
+  else if (P.sort === 'old') a.sort(function (a, b) { return a.iso.localeCompare(b.iso); });
+  else a.sort(function (a, b) { return b.iso.localeCompare(a.iso); });
+  return a;
+}
+/* किसी भी box में गैलरी: box = div id, key = किसकी (p:/r:/s:), title = ZIP/प्रिंट का नाम */
+function pgRender(box, key, title, docs, svs, emptyMsg) {
+  var P = _pgS[box];
+  if (!P || P.key !== key) P = _pgS[box] = { box: box, key: key, sort: 'ch', group: 'none', from: '', to: '', q: '', sel: {}, busy: false };
+  P.title = title; P.items = _pgBuild(docs, svs);
+  _pg = P;
+  var el = document.getElementById(box); if (!el) return;
+  if (!P.items.length) {
+    el.innerHTML = '<div style="text-align:center;padding:50px 20px;"><div style="font-size:50px;margin-bottom:12px;">📸</div><div style="font-size:15px;color:var(--text2);">' + (emptyMsg || 'अभी कोई फोटो नहीं।') + '</div><div style="font-size:13px;color:var(--text3);margin-top:6px;">मोबाइल ऐप से फोटो खींचें — चैनेज, तारीख, GPS व पता अपने-आप टैग होंगे।</div></div>';
+    return;
+  }
+  var SEL = 'font-size:12px;padding:6px 9px;border:1px solid var(--border2);border-radius:6px;background:#fff;color:var(--text);font-family:inherit;', H = _pgH(P);
+  el.innerHTML =
+    '<div class="pg-bar">' +
+      '<label>क्रम <select style="' + SEL + '" onchange="' + H + '_pg.sort=this.value;pgPaint()">' +
+        [['ch', 'चैनेज के क्रम में'], ['chonly', 'सिर्फ़ चैनेज वाली'], ['new', 'तारीख — नई पहले'], ['old', 'तारीख — पुरानी पहले']].map(function (o) { return '<option value="' + o[0] + '"' + (P.sort === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></label>' +
+      '<label>समूह <select class="pg-group" style="' + SEL + '" onchange="' + H + '_pg.group=this.value;pgPaint()">' +
+        [['none', 'कोई नहीं'], ['day', 'दिन-वार'], ['km', 'किमी-वार']].map(function (o) { return '<option value="' + o[0] + '"' + (P.group === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></label>' +
+      '<label>से <input type="date" style="' + SEL + '" value="' + P.from + '" onchange="' + H + '_pg.from=this.value;pgPaint()"></label>' +
+      '<label>तक <input type="date" style="' + SEL + '" value="' + P.to + '" onchange="' + H + '_pg.to=this.value;pgPaint()"></label>' +
+      '<input type="search" placeholder="🔍 पता / नाम खोजें" style="' + SEL + 'min-width:170px;" value="' + svEsc(P.q) + '" oninput="' + H + '_pg.q=this.value;pgPaint()">' +
+    '</div>' +
+    '<div class="pg-act">' +
+      '<span id="pg-count"></span>' +
+      '<button class="btn-sm" onclick="' + H + 'pgSelAll(true)">☑ सभी चुनें</button>' +
+      '<button class="btn-sm" onclick="' + H + 'pgSelAll(false)">☐ चुनाव हटाएँ</button>' +
+      '<label style="display:inline-flex;align-items:center;gap:5px;font-size:12px;"><input type="checkbox" id="pg-stamp" checked> मुहर के साथ</label>' +
+      '<button class="btn-sm" id="pg-dl" onclick="' + H + 'pgDownload()" style="background:var(--navy);color:#fff;border-color:var(--navy);">⬇ चुनी फोटो डाउनलोड (ZIP)</button>' +
+      '<button class="btn-sm" onclick="' + H + 'pgPrint()">🖨️ सूची प्रिंट / PDF</button>' +
+    '</div>' +
+    '<div id="pg-prog" style="display:none;"></div>' +
+    '<div id="pg-grid"></div>';
+  pgPaint();
+}
+function renderPdpPhotos(pid) {
+  var prj = (D.projects || []).find(function (p) { return p.Project_ID === pid; });
+  pgRender('pdp-photos-box', 'p:' + pid, prj ? pname(prj) : pid, pgDocsFor(pid), svListFor('project', pid), 'इस परियोजना की अभी कोई फोटो नहीं।');
+}
+function _pgCard(x) {
+  var P = _pg, on = !!P.sel[x.id], tg = x.tag, l = x.link.replace(/'/g, "\\'"), H = _pgH(P);
+  return '<div class="pg-card' + (on ? ' on' : '') + '" data-id="' + svEsc(x.id) + '">' +
+    '<div class="pg-th" onclick="openFileViewer(\'' + l + '\')"><img loading="lazy" src="' + svEsc(x.link) + '" alt="">' +
+      (x.ch != null ? '<span class="pg-ch' + (x.est ? ' est' : '') + '" title="' + (x.est ? 'सर्वे-पथ से अनुमानित' : 'फोटो के टैग में दर्ज') + '">' + (x.est ? '≈ ' : '') + fmtCh(x.ch) + '</span>' : '') +
+    '</div>' +
+    '<label class="pg-ck" onclick="event.stopPropagation()"><input type="checkbox"' + (on ? ' checked' : '') + ' onchange="' + H + 'pgToggle(\'' + String(x.id).replace(/'/g, "\\'") + '\',this.checked)"></label>' +
+    '<div class="pg-bd">' +
+      '<div class="pg-l1">📅 ' + _pgDmy(x.iso) + (x.iso.length > 10 ? ' <span>' + x.iso.slice(11, 16) + '</span>' : '') + (tg.t ? '' : ' <span style="color:var(--text3);">(अपलोड तारीख)</span>') + '</div>' +
+      (tg.addr ? '<div class="pg-l2" title="' + svEsc(tg.addr) + '">🏠 ' + svEsc(tg.addr) + '</div>' : (tg.lat != null ? '<div class="pg-l2">📍 ' + (+tg.lat).toFixed(5) + ', ' + (+tg.lng).toFixed(5) + '</div>' : '<div class="pg-l2" style="color:var(--text3);">GPS नहीं</div>')) +
+      '<div class="pg-l3">' + svEsc(x.d.Sub_Type || x.d.Category_Name || '') + '</div>' +
+    '</div></div>';
+}
+function pgPaint() {
+  var P = _pg, g = _pgEl('pg-grid', P); if (!g) return;
+  var a = _pgFiltered(P), html = '';
+  if (!a.length) html = '<div style="padding:40px;text-align:center;color:var(--text3);">इन शर्तों में कोई फोटो नहीं</div>';
+  else if (P.group === 'none') html = '<div class="pg-grid">' + a.map(_pgCard).join('') + '</div>';
+  else {
+    var groups = [], cur = null;
+    a.forEach(function (x) {
+      var k = P.group === 'day' ? (x.day || '') : (x.ch == null ? 'x' : String(Math.floor(x.ch / 1000)));
+      if (!cur || cur.k !== k) { cur = { k: k, items: [] }; groups.push(cur); }
+      cur.items.push(x);
+    });
+    groups.forEach(function (gp) {
+      var t = P.group === 'day' ? (gp.k ? '📅 ' + _pgDmy(gp.k) : 'तारीख नहीं') : (gp.k === 'x' ? 'चैनेज नहीं' : '🛣️ किमी ' + gp.k + ' (' + gp.k + '+000 – ' + gp.k + '+999)');
+      html += '<div class="pg-gh">' + t + ' <span>' + gp.items.length + ' फोटो</span></div><div class="pg-grid">' + gp.items.map(_pgCard).join('') + '</div>';
+    });
+  }
+  g.innerHTML = html;
+  _pgCount(a, P);
+}
+function _pgCount(a, P) {
+  P = P || _pg; a = a || _pgFiltered(P);
+  var n = a.filter(function (x) { return P.sel[x.id]; }).length;
+  var c = _pgEl('pg-count', P);
+  if (c) c.innerHTML = '<b>' + a.length + '</b> फोटो' + (a.length !== P.items.length ? ' (कुल ' + P.items.length + ')' : '') + ' · <b>' + n + '</b> चुनी';
+  var b = _pgEl('pg-dl', P); if (b && !P.busy) b.disabled = !n;
+}
+function pgToggle(id, on) {
+  var P = _pg;
+  if (on) P.sel[id] = 1; else delete P.sel[id];
+  var box = document.getElementById(P.box);
+  if (box) box.querySelectorAll('.pg-card').forEach(function (c) { if (c.dataset.id === id) c.classList.toggle('on', on); });
+  _pgCount(null, P);
+}
+function pgSelAll(on) {
+  var P = _pg;
+  _pgFiltered(P).forEach(function (x) { if (on) P.sel[x.id] = 1; else delete P.sel[x.id]; });
+  pgPaint();
+}
+// एक फोटो पर मुहर (टैग के मूल समय, पते, चैनेज से)
+function _pgStampOpts(x) {
+  var tag = x.tag, rf = _pgRoadFor(x.d, tag), road = rf.road, pref = {};
+  try { pref = JSON.parse(localStorage.getItem('rpms_stamp') || '{}') || {}; } catch (e) {}
+  var prj = (D.projects || []).find(function (p) { return p.Project_ID === x.d.Project_ID; });
+  var addr = tag.addr || ''; if (!addr) try { addr = localStorage.getItem('rpms_addr_' + (road ? road.Road_ID : (x.d.Project_ID || ''))) || ''; } catch (e) {}
+  return { name: road ? (road.Road_Name || '') : (rf.svr ? svName(rf.svr) : (prj ? pname(prj) : '')), rid: road ? String(road.Road_ID) : '', chain: x.ch != null ? fmtCh(x.ch) : '',
+    addr: addr, lat: tag.lat != null ? +tag.lat : null, lng: tag.lng != null ? +tag.lng : null,
+    when: x.iso ? rpmsWhen(x.iso.slice(0, 10), x.iso.slice(11, 16), tag.tz) : '', topColor: pref.topColor || '#FFC83D', topBg: pref.topBg || 'navy' };
+}
+function _pgStampBlob(blob, x) {
+  return _psBitmap(blob).then(function (img) {
+    var w = img.width, h = img.height, sc = Math.min(1, 4096 / Math.max(w, h));
+    var cv = document.createElement('canvas'); cv.width = Math.round(w * sc); cv.height = Math.round(h * sc);
+    var g = cv.getContext('2d'); g.drawImage(img, 0, 0, cv.width, cv.height); if (img.close) img.close();
+    rpmsStamp(g, cv.width, cv.height, _pgStampOpts(x));
+    return new Promise(function (res, rej) { cv.toBlob(function (b) { b ? res(b) : rej(new Error('फोटो नहीं बनी')); }, 'image/jpeg', 0.9); });
+  });
+}
+function _pgFileName(x, i, used) {
+  var base = String(x.d.File_Name || 'photo').replace(/\.[^.]+$/, '').replace(/[\\/:*?"<>|]+/g, '_');
+  var n = String(i + 1).padStart(3, '0') + '_' + (x.ch != null ? 'CH' + fmtCh(x.ch).replace('+', '-') + '_' : '') + (x.day ? x.day : '') + '_' + base + '.jpg';
+  while (used[n]) n = n.replace(/\.jpg$/, '_1.jpg');
+  used[n] = 1; return n;
+}
+function pgDownload() {
+  var P = _pg;
+  if (P.busy) return;
+  var list = _pgFiltered(P).filter(function (x) { return P.sel[x.id]; });
+  if (!list.length) { showToast('पहले फोटो चुनें'); return; }
+  var stamp = _pgEl('pg-stamp', P).checked;
+  var prog = _pgEl('pg-prog', P), btn = _pgEl('pg-dl', P);
+  P.busy = true; btn.disabled = true; prog.style.display = '';
+  var files = [], fails = [], used = {}, i = 0;
+  function step() {
+    if (i >= list.length) return Promise.resolve();
+    var x = list[i], k = i; i++;
+    prog.innerHTML = '<div class="pg-pbar"><i style="width:' + Math.round(k / list.length * 100) + '%"></i></div><div class="pg-ptx">फोटो ' + (k + 1) + '/' + list.length + ' तैयार हो रही है' + (stamp ? ' (मुहर के साथ)' : '') + '…</div>';
+    return fetch(x.link, { mode: 'cors' }).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.blob(); })
+      .then(function (b) { return stamp ? _pgStampBlob(b, x) : b; })
+      .then(function (b) { return b.arrayBuffer(); })
+      .then(function (buf) { files.push({ name: _pgFileName(x, k, used), data: new Uint8Array(buf) }); })
+      .catch(function (e) { fails.push((x.d.File_Name || x.id) + ' — ' + (e.message || e)); })
+      .then(step);
+  }
+  step().then(function () {
+    if (!files.length) throw new Error('कोई फोटो डाउनलोड नहीं हो सकी');
+    var list2 = ['क्रम,फ़ाइल,चैनेज,तारीख,समय,अक्षांश,देशांतर,पता'].concat(list.map(function (x, j) {
+      return [j + 1, files[j] ? files[j].name : x.d.File_Name, x.ch != null ? (x.est ? '≈' : '') + fmtCh(x.ch) : '', _pgDmy(x.iso), x.iso.slice(11, 16), x.tag.lat != null ? x.tag.lat : '', x.tag.lng != null ? x.tag.lng : '', x.tag.addr || '']
+        .map(function (v) { return '"' + String(v).replace(/"/g, '""') + '"'; }).join(',');
+    }));
+    files.push({ name: '00_फोटो_सूची.csv', data: new TextEncoder().encode('\uFEFF' + list2.join('\r\n')) });
+    var zip = pgZip(files);
+    var nm = String(P.title || 'photos').replace(/[\\/:*?"<>|]+/g, '_').slice(0, 60) + '_फोटो_' + new Date().toISOString().slice(0, 10) + '.zip';
+    var u = URL.createObjectURL(zip), a = document.createElement('a');
+    a.href = u; a.download = nm; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(u); }, 120000);
+    showToast('✅ ' + (files.length - 1) + ' फोटो ZIP में डाउनलोड' + (fails.length ? ' — ' + fails.length + ' नहीं हो सकीं' : ''));
+    prog.innerHTML = fails.length ? '<div class="pg-ptx" style="color:#b45309;">⚠️ ये फोटो नहीं आ सकीं:<br>' + fails.map(svEsc).join('<br>') + '</div>' : '';
+    if (!fails.length) prog.style.display = 'none';
+  }).catch(function (e) {
+    prog.innerHTML = '<div class="pg-ptx" style="color:#dc2626;">❌ ' + svEsc(e.message || e) + '</div>';
+  }).then(function () { P.busy = false; _pgCount(null, P); });
+}
+// ZIP (बिना संपीड़न — JPEG पहले से संपीड़ित है); नाम UTF-8 में
+var _pgCrcT = null;
+function _pgCrc(u) {
+  if (!_pgCrcT) { _pgCrcT = new Uint32Array(256); for (var n = 0; n < 256; n++) { var c = n; for (var k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; _pgCrcT[n] = c >>> 0; } }
+  var crc = 0xFFFFFFFF; for (var i = 0; i < u.length; i++) crc = _pgCrcT[(crc ^ u[i]) & 0xFF] ^ (crc >>> 8);
+  return (crc ^ 0xFFFFFFFF) >>> 0;
+}
+function pgZip(files) {
+  var parts = [], central = [], off = 0, now = new Date();
+  var dt = ((now.getHours() << 11) | (now.getMinutes() << 5) | (now.getSeconds() >> 1)) & 0xFFFF;
+  var dd = (((now.getFullYear() - 1980) << 9) | ((now.getMonth() + 1) << 5) | now.getDate()) & 0xFFFF;
+  var enc = new TextEncoder();
+  files.forEach(function (f) {
+    var nm = enc.encode(f.name), crc = _pgCrc(f.data), sz = f.data.length;
+    var h = new DataView(new ArrayBuffer(30));
+    h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x0800, true); h.setUint16(8, 0, true);
+    h.setUint16(10, dt, true); h.setUint16(12, dd, true); h.setUint32(14, crc, true); h.setUint32(18, sz, true); h.setUint32(22, sz, true);
+    h.setUint16(26, nm.length, true); h.setUint16(28, 0, true);
+    parts.push(h.buffer, nm, f.data);
+    var c = new DataView(new ArrayBuffer(46));
+    c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); c.setUint16(6, 20, true); c.setUint16(8, 0x0800, true); c.setUint16(10, 0, true);
+    c.setUint16(12, dt, true); c.setUint16(14, dd, true); c.setUint32(16, crc, true); c.setUint32(20, sz, true); c.setUint32(24, sz, true);
+    c.setUint16(28, nm.length, true); c.setUint16(30, 0, true); c.setUint16(32, 0, true); c.setUint16(34, 0, true); c.setUint16(36, 0, true);
+    c.setUint32(38, 0, true); c.setUint32(42, off, true);
+    central.push(c.buffer, nm);
+    off += 30 + nm.length + sz;
+  });
+  var csz = central.reduce(function (a, b) { return a + (b.byteLength); }, 0);
+  var e = new DataView(new ArrayBuffer(22));
+  e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true);
+  e.setUint32(12, csz, true); e.setUint32(16, off, true);
+  return new Blob(parts.concat(central, [e.buffer]), { type: 'application/zip' });
+}
+// चैनेज-वार फोटो सूची (थंबनेल सहित) — प्रिंट / PDF
+function pgPrint() {
+  var P = _pg, a = _pgFiltered(P), sel = a.filter(function (x) { return P.sel[x.id]; });
+  if (sel.length) a = sel;
+  var rows = a.map(function (x, i) {
+    return '<tr><td>' + (i + 1) + '</td><td><img src="' + svEsc(x.link) + '"></td><td><b>' + (x.ch != null ? (x.est ? '≈ ' : '') + fmtCh(x.ch) : '—') + '</b></td><td>' + _pgDmy(x.iso) + (x.iso.length > 10 ? '<br>' + x.iso.slice(11, 16) : '') + '</td><td>' + svEsc(x.tag.addr || '') + (x.tag.lat != null ? '<br><small>' + (+x.tag.lat).toFixed(6) + ', ' + (+x.tag.lng).toFixed(6) + '</small>' : '') + '</td><td><small>' + svEsc(x.d.File_Name || '') + '</small></td></tr>';
+  }).join('');
+  var w = window.open('', '_blank');
+  if (!w) { showToast('⚠️ pop-up खोलने की अनुमति दें'); return; }
+  w.document.write('<!DOCTYPE html><html><head><meta charset="utf-8"><title>फोटो सूची</title><style>@page{size:A4;margin:12mm}body{font-family:"Noto Sans Devanagari",Arial,sans-serif;font-size:12px;color:#111}h2{margin:0 0 4px;font-size:17px}table{width:100%;border-collapse:collapse;margin-top:10px}th,td{border:1px solid #999;padding:5px;vertical-align:top;text-align:left}th{background:#1f3a5c;color:#fff}img{width:150px;height:105px;object-fit:cover;display:block}tr{page-break-inside:avoid}small{color:#555}</style></head><body>' +
+    '<h2>📸 फोटो सूची — ' + svEsc(P.title || '') + '</h2><div>कुल ' + a.length + ' फोटो · ' + ({ ch: 'चैनेज के क्रम में', chonly: 'चैनेज के क्रम में', new: 'तारीख — नई पहले', old: 'तारीख — पुरानी पहले' }[P.sort]) + ' · ' + new Date().toLocaleDateString('en-GB') + ' · ≈ = सर्वे-पथ से अनुमानित चैनेज</div>' +
+    '<table><thead><tr><th>#</th><th>फोटो</th><th>चैनेज</th><th>तारीख</th><th>स्थान / GPS</th><th>फ़ाइल</th></tr></thead><tbody>' + rows + '</tbody></table>' +
+    '<script>window.onload=function(){setTimeout(function(){window.print()},600)}<\/script></body></html>');
+  w.document.close();
+}
+
 function openFileViewer(viewUrl, fileName) {
   if (!viewUrl) return;
-  // Open directly in new tab — most reliable in GAS web apps
+  // 4_Documents की फोटो → फोटो viewer (मुहर के साथ डाउनलोड); बाकी सब नए टैब में
+  var doc = _psFindDoc(viewUrl);
+  var fn = fileName || (doc && doc.File_Name) || '';
+  if (doc && /\.(jpe?g|png|webp)$/i.test(fn)) { openPhotoStamp(doc, viewUrl); return; }
   window.open(viewUrl, '_blank');
 }
 
+// ── फोटो टैग (Photo_Meta) + मुहर के साथ डाउनलोड ─────────────────
+// फोटो पर कुछ छपा नहीं होता। मोबाइल ऐप हर फोटो के साथ टैग सहेजता है:
+// { t:'YYYY-MM-DDTHH:mm:ss' (स्थानीय समय), tz, ts:'exif|camera|file', lat, lng, acc, gs }
+var _ps = { doc: null, img: null, tag: null, origDate: '', origTime: '', timer: null };
+function _psFindDoc(url) {
+  var u = String(url || '');
+  return (D.docs || []).filter(function (d) { return String(d.Drive_Link || d['Google_Drive\nLink'] || '') === u; })[0] || null;
+}
+function _psTag(d) {
+  var raw = String((d && d.Photo_Meta) || '').trim();
+  if (!raw) return null;
+  try { var t = JSON.parse(raw); return t && t.t ? t : null; } catch (e) { return null; }
+}
+function _psPad(n) { return ('0' + n).slice(-2); }
+function _psWhen(t) { var x = String(t || ''); return x.length >= 16 ? x.slice(8, 10) + '/' + x.slice(5, 7) + '/' + x.slice(0, 4) + '  ' + x.slice(11, 16) : x; }
+function _psDmyToIso(s) { var m = String(s || '').match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})/); return m ? m[3] + '-' + _psPad(m[2]) + '-' + _psPad(m[1]) : ''; }
+
+function openPhotoStamp(d, url) {
+  _ps.doc = d; _ps.img = null; _ps.tag = _psTag(d);
+  var tag = _ps.tag || {};
+  var pid = String(d.Project_ID || '').trim(), rid = String(d.Road_IDs || '').split(',')[0].trim();
+  var prj = pid ? (D.projects || []).find(function (p) { return p.Project_ID === pid; }) : null;
+  var road = rid ? (D.roads || []).find(function (r) { return String(r.Road_ID) === rid; }) : null;
+  var sub = d.Sub_Type || d.Category_Name || '';
+  // मुहर के ऊपर: सड़क का नाम / मार्ग ID / चैनेज — सर्वे टैग → सर्वे की सड़क; फिर Road_IDs; परियोजना में एक ही सड़क हो तो वह
+  var svr = tag.sv ? (D.surveys || []).find(function (s) { return String(s.Survey_ID) === String(tag.sv); }) : ((!prj && !road && rid) ? (D.surveys || []).find(function (s) { return String(s.Survey_ID) === rid; }) : null);
+  var sRoad = road;
+  if (svr && svr.Road_ID) sRoad = (D.roads || []).find(function (r) { return String(r.Road_ID) === String(svr.Road_ID); }) || sRoad;
+  if (!sRoad && pid) { var _prs = (D.projRoads || []).filter(function (x) { return x.Project_ID === pid; }); if (_prs.length === 1) sRoad = (D.roads || []).find(function (r) { return String(r.Road_ID) === String(_prs[0].Road_ID); }) || null; }
+  var t1 = sRoad ? (sRoad.Road_Name || '') : (svr ? svName(svr) : (prj ? pname(prj) : ''));
+  var t2 = sRoad ? String(sRoad.Road_ID) : '';
+  _ps.addrKey = 'rpms_addr_' + (t2 || pid || '');
+  _ps.origDate = tag.t ? tag.t.slice(0, 10) : _psDmyToIso(d.Upload_Date);
+  _ps.origTime = tag.t ? tag.t.slice(11, 16) : '';
+  var srcTxt = { exif: 'फोटो में दर्ज', camera: 'खींचने का समय', file: 'फ़ाइल का समय' }[tag.ts] || '';
+
+  document.getElementById('ps-title').textContent = d.File_Name || 'फोटो';
+  document.getElementById('ps-sub').textContent = [t1, sub, d.Upload_Date ? 'अपलोड: ' + d.Upload_Date : '', d.Uploaded_By || ''].filter(Boolean).join('  ·  ');
+  document.getElementById('ps-open').href = url;
+  var dl = fileDownloadUrl(url); var orig = document.getElementById('ps-orig');
+  orig.href = dl || url; orig.style.display = '';
+  document.getElementById('ps-tag').innerHTML = _ps.tag
+    ? '🕒 <b>' + _psWhen(tag.t) + '</b>' + (srcTxt ? ' <span style="color:#5b6b8c;">(' + srcTxt + ')</span>' : '') +
+      (tag.lat != null ? '<br>📍 <b>' + Number(tag.lat).toFixed(6) + ', ' + Number(tag.lng).toFixed(6) + '</b>' + (tag.acc ? ' (±' + tag.acc + ' m)' : '') +
+        ' <a href="https://www.google.com/maps?q=' + tag.lat + ',' + tag.lng + '" target="_blank" style="color:var(--navy);">नक्शे पर</a>' : '<br>📍 GPS दर्ज नहीं') +
+      (tag.ch != null ? '<br>🛣️ सर्वे चैनेज <b>' + fmtCh(tag.ch) + '</b>' : '') +
+      (tag.addr ? '<br>🏠 ' + svEsc(tag.addr) : '')
+    : 'इस फोटो के साथ समय/GPS टैग नहीं है — नीचे तारीख-समय खुद भरें।';
+  document.getElementById('ps-t1').value = t1;
+  document.getElementById('ps-t2').value = t2;
+  document.getElementById('ps-d').value = _ps.origDate;
+  document.getElementById('ps-tm').value = _ps.origTime;
+  document.getElementById('ps-orig-when').textContent = 'मूल: ' + (tag.t ? _psWhen(tag.t) : (d.Upload_Date || '—'));
+  document.getElementById('ps-pl').value = tag.addr || localStorage.getItem(_ps.addrKey) || '';
+  document.getElementById('ps-ch').value = tag.ch != null ? fmtCh(tag.ch) : '';
+  _psPrefInit();
+  var hasG = tag.lat != null;
+  document.getElementById('ps-g').checked = hasG;
+  document.getElementById('ps-la').value = hasG ? tag.lat : '';
+  document.getElementById('ps-lo').value = hasG ? tag.lng : '';
+  var cv = document.getElementById('ps-canvas'); cv.width = 1; cv.height = 1;
+  var msg = document.getElementById('ps-msg'); msg.style.display = ''; msg.textContent = 'फोटो लोड हो रही है…';
+  document.getElementById('ps-go').disabled = true;
+  document.getElementById('photo-stamp-modal').classList.add('open');
+
+  fetch(url, { mode: 'cors' }).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.blob(); })
+    .then(function (b) { return _psBitmap(b); })
+    .then(function (img) {
+      if (_ps.doc !== d) return;
+      _ps.img = img; msg.style.display = 'none';
+      document.getElementById('ps-go').disabled = false;
+      psPreview(true);
+    }).catch(function (e) {
+      if (_ps.doc !== d) return;
+      msg.textContent = 'फोटो यहाँ लोड नहीं हुई (' + (e && e.message || e) + ') — "नए टैब में" से देखें।';
+    });
+}
+function _psBitmap(blob) {
+  var p = window.createImageBitmap ? createImageBitmap(blob, { imageOrientation: 'from-image' }).catch(function () { return createImageBitmap(blob); }) : Promise.reject();
+  return p.catch(function () { return new Promise(function (res, rej) { var im = new Image(); im.onload = function () { res(im); }; im.onerror = rej; im.src = URL.createObjectURL(blob); }); });
+}
+/* ── RPMS मुहर: ऊपर-दाएँ सड़क/मार्ग ID/चैनेज (अलग रंग), नीचे-बाएँ GPS-कैमरा जैसी काली पट्टी + RPMS लोगो ──
+   o = { name, rid, chain, addr, lat, lng, when, topColor, topBg:'navy|black|white|none' } */
+var RPMS_TOP_COLORS = [['#FFC83D', 'पीला'], ['#FF8A1F', 'नारंगी'], ['#FFFFFF', 'सफ़ेद'], ['#7CFC9A', 'हरा'], ['#6FD3FF', 'आसमानी']];
+var RPMS_TOP_BGS = [['navy', 'गहरा नीला'], ['black', 'काला'], ['white', 'सफ़ेद'], ['none', 'बिना पृष्ठभूमि']];
+function rpmsRR(g, x, y, w, h, r) {
+  r = Math.min(r, w / 2, h / 2);
+  g.beginPath(); g.moveTo(x + r, y); g.lineTo(x + w - r, y); g.quadraticCurveTo(x + w, y, x + w, y + r);
+  g.lineTo(x + w, y + h - r); g.quadraticCurveTo(x + w, y + h, x + w - r, y + h); g.lineTo(x + r, y + h);
+  g.quadraticCurveTo(x, y + h, x, y + h - r); g.lineTo(x, y + r); g.quadraticCurveTo(x, y, x + r, y); g.closePath();
+}
+function rpmsWrap(g, text, maxW, maxLines) {
+  var words = String(text || '').split(/\s+/).filter(Boolean), lines = [], cur = '';
+  words.forEach(function (w) { var t = cur ? cur + ' ' + w : w; if (g.measureText(t).width <= maxW || !cur) cur = t; else { lines.push(cur); cur = w; } });
+  if (cur) lines.push(cur);
+  if (lines.length > maxLines) { lines = lines.slice(0, maxLines); lines[maxLines - 1] += '…'; }
+  return lines.map(function (l) { while (g.measureText(l).width > maxW && l.length > 3) l = l.slice(0, -2) + '…'; return l; });
+}
+function rpmsLogo(g, x, y, s) {
+  g.save();
+  var gr = g.createLinearGradient(x, y, x + s, y + s); gr.addColorStop(0, '#1f4b8f'); gr.addColorStop(1, '#2f74c8');
+  rpmsRR(g, x, y, s, s, s * 0.16); g.fillStyle = gr; g.fill();
+  g.lineWidth = Math.max(1, s * 0.02); g.strokeStyle = 'rgba(255,255,255,.55)'; g.stroke();
+  // सड़क
+  var top = y + s * 0.12, bot = y + s * 0.6, cx = x + s / 2;
+  g.beginPath(); g.moveTo(cx - s * 0.05, top); g.lineTo(cx + s * 0.05, top); g.lineTo(cx + s * 0.33, bot); g.lineTo(cx - s * 0.33, bot); g.closePath();
+  g.fillStyle = '#2b3442'; g.fill();
+  g.strokeStyle = '#fff'; g.lineWidth = Math.max(1, s * 0.02);
+  g.beginPath(); g.moveTo(cx - s * 0.045, top); g.lineTo(cx - s * 0.29, bot); g.moveTo(cx + s * 0.045, top); g.lineTo(cx + s * 0.29, bot); g.stroke();
+  g.fillStyle = '#FFC83D';
+  for (var i = 0; i < 4; i++) { var t0 = 0.08 + i * 0.25, t1 = t0 + 0.13, yy0 = top + (bot - top) * t0, yy1 = top + (bot - top) * t1, w0 = s * (0.008 + 0.02 * t0), w1 = s * (0.008 + 0.02 * t1); g.beginPath(); g.moveTo(cx - w0, yy0); g.lineTo(cx + w0, yy0); g.lineTo(cx + w1, yy1); g.lineTo(cx - w1, yy1); g.fill(); }
+  // अक्षर
+  g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'alphabetic';
+  g.font = '800 ' + Math.round(s * 0.24) + 'px Arial, Helvetica, sans-serif';
+  g.fillText('RPMS', cx, y + s * 0.83);
+  g.font = '600 ' + Math.max(6, Math.round(s * 0.068)) + 'px Arial, Helvetica, sans-serif';
+  g.fillText('Road Project', cx, y + s * 0.915);
+  g.fillText('Management System', cx, y + s * 0.985 - s * 0.005);
+  g.restore();
+}
+function rpmsStamp(g, cw, ch, o) {
+  o = o || {};
+  var u = Math.min(cw, ch) / 1000, m = Math.round(22 * u);
+  var HF = '"Noto Sans Devanagari", "Nirmala UI", Mangal, sans-serif';
+  var DF = 'Roboto, Arial, Helvetica, "Noto Sans Devanagari", "Nirmala UI", sans-serif';
+  g.save(); g.textAlign = 'left'; g.textBaseline = 'top';
+  /* ऊपर-दाएँ */
+  var tl = [];
+  var col = o.topColor || '#FFC83D', bg = o.topBg || 'navy';
+  if (bg === 'white' && col.toUpperCase() === '#FFFFFF') col = '#15366a';
+  var f1 = Math.round(36 * u), f2 = Math.round(28 * u), maxW = cw * 0.56;
+  g.font = '800 ' + f1 + 'px ' + HF;
+  if (o.name) rpmsWrap(g, o.name, maxW, 2).forEach(function (l) { tl.push([l, '800 ' + f1 + 'px ' + HF, f1]); });
+  if (o.rid) tl.push(['मार्ग ID: ' + o.rid, '700 ' + f2 + 'px ' + HF, f2]);
+  if (o.chain) tl.push(['चैनेज: ' + o.chain, '700 ' + f2 + 'px ' + HF, f2]);
+  if (tl.length) {
+    var w = 0; tl.forEach(function (l) { g.font = l[1]; w = Math.max(w, g.measureText(l[0]).width); });
+    var pad = Math.round(16 * u), gap = Math.round(6 * u), bar = Math.round(7 * u);
+    var h = tl.reduce(function (a, l) { return a + l[2] * 1.32; }, 0) - gap + pad * 2;
+    var bw = w + pad * 2 + bar, bx = cw - m - bw, by = m;
+    if (bg !== 'none') {
+      rpmsRR(g, bx, by, bw, h, 12 * u);
+      g.fillStyle = bg === 'black' ? 'rgba(0,0,0,.62)' : bg === 'white' ? 'rgba(255,255,255,.88)' : 'rgba(13,38,82,.82)';
+      g.fill();
+      g.fillStyle = o.topColor && o.topColor.toUpperCase() !== '#FFFFFF' ? o.topColor : '#FFC83D';
+      g.save(); rpmsRR(g, bx, by, bw, h, 12 * u); g.clip(); g.fillRect(bx + bw - bar, by, bar, h); g.restore();
+    }
+    var yy = by + pad;
+    g.textAlign = 'right';
+    if (bg === 'none') { g.shadowColor = 'rgba(0,0,0,.85)'; g.shadowBlur = 6 * u; g.shadowOffsetX = g.shadowOffsetY = 1.5 * u; }
+    tl.forEach(function (l) { g.font = l[1]; g.fillStyle = col; g.fillText(l[0], bx + bw - bar - pad, yy); yy += l[2] * 1.32; });
+    g.shadowColor = 'transparent'; g.shadowBlur = 0; g.shadowOffsetX = g.shadowOffsetY = 0;
+    g.textAlign = 'left';
+  }
+  /* नीचे-बाएँ: GPS कैमरा जैसी पट्टी */
+  var bl = [];
+  var fa = Math.round(27 * u), fb = Math.round(24 * u);
+  var boxMax = Math.min(cw - m * 2, Math.max(cw * 0.62, 640 * u));
+  var logoS0 = Math.round(118 * u), tPad = Math.round(14 * u);
+  var textMax = (boxMax - logoS0 - tPad * 4) / 1.03;
+  if (o.addr) { g.font = '700 ' + fa + 'px ' + DF; rpmsWrap(g, o.addr, textMax, 2).forEach(function (l) { bl.push([l, '700 ' + fa + 'px ' + DF, fa]); }); }
+  if (o.lat != null && o.lng != null && isFinite(o.lat) && isFinite(o.lng)) bl.push(['Lat ' + (+o.lat).toFixed(6) + '°   Long ' + (+o.lng).toFixed(6) + '°', '400 ' + fb + 'px ' + DF, fb]);
+  if (o.when) bl.push([o.when, '400 ' + fb + 'px ' + DF, fb]);
+  if (bl.length) {
+    var tw = 0; bl.forEach(function (l) { g.font = l[1]; tw = Math.max(tw, g.measureText(l[0]).width); });
+    var th = bl.reduce(function (a, l) { return a + l[2] * 1.38; }, 0);
+    var inner = Math.max(th, logoS0 * 0.82), logoS = Math.round(Math.min(logoS0, inner));
+    var bh2 = Math.max(inner, logoS) + tPad * 2, bw2 = Math.min(boxMax, tPad * 4 + logoS + tw * 1.03);
+    var x0 = m, y0 = ch - m - bh2;
+    rpmsRR(g, x0, y0, bw2, bh2, 10 * u); g.fillStyle = 'rgba(0,0,0,.58)'; g.fill();
+    rpmsLogo(g, x0 + tPad, y0 + (bh2 - logoS) / 2, logoS);
+    var ty = y0 + (bh2 - th) / 2 + 1 * u, tx = x0 + tPad * 2 + logoS;
+    g.fillStyle = '#fff'; g.textAlign = 'left'; g.textBaseline = 'top';
+    bl.forEach(function (l) { g.font = l[1]; g.fillText(l[0], tx, ty); ty += l[2] * 1.38; });
+  }
+  g.restore();
+}
+/* "17/12/2026 11:02 AM GMT +05:30" */
+function rpmsWhen(dv, tv, tz) {
+  if (!dv) return '';
+  var s = dv.slice(8, 10) + '/' + dv.slice(5, 7) + '/' + dv.slice(0, 4);
+  if (tv) { var hh = +tv.slice(0, 2), mm = tv.slice(3, 5); s += ' ' + ((hh % 12) || 12) + ':' + mm + (hh < 12 ? ' AM' : ' PM'); }
+  return s + ' GMT ' + (tz || '+05:30');
+}
+/* निर्देशांक से पता (OpenStreetMap) — सिर्फ़ बटन दबाने पर */
+function rpmsAddress(lat, lng) {
+  return fetch('https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=16&accept-language=hi,en&lat=' + lat + '&lon=' + lng)
+    .then(function (r) { if (!r.ok) throw new Error('पता नहीं मिला (' + r.status + ')'); return r.json(); })
+    .then(function (j) {
+      var a = (j && j.address) || {};
+      var parts = [a.village || a.hamlet || a.suburb || a.neighbourhood || a.town || a.city, a.county || a.state_district || a.city_district, a.state, a.postcode].filter(Boolean);
+      var seen = {}; parts = parts.filter(function (p) { if (seen[p]) return false; seen[p] = 1; return true; });
+      if (a.country && parts.indexOf(a.country) < 0) parts.push(a.country);
+        return parts.length ? parts.join(', ') : String((j && j.display_name) || '');
+    });
+}
+function _psOpts() {
+  var v = function (id) { return document.getElementById(id).value.trim(); };
+  var la = null, lo = null;
+  if (document.getElementById('ps-g').checked) { la = parseFloat(v('ps-la')); lo = parseFloat(v('ps-lo')); if (!isFinite(la) || !isFinite(lo)) la = lo = null; }
+  return { name: v('ps-t1'), rid: v('ps-t2'), chain: v('ps-ch'), addr: v('ps-pl'), lat: la, lng: lo,
+    when: rpmsWhen(v('ps-d'), v('ps-tm'), (_ps.tag && _ps.tag.tz) || ''), topColor: v('ps-tc') || '#FFC83D', topBg: v('ps-bg') || 'navy' };
+}
+function _psPrefInit() {
+  var p = {}; try { p = JSON.parse(localStorage.getItem('rpms_stamp') || '{}') || {}; } catch (e) {}
+  var tc = document.getElementById('ps-tc'), bg = document.getElementById('ps-bg');
+  tc.innerHTML = RPMS_TOP_COLORS.map(function (c) { return '<option value="' + c[0] + '">' + c[1] + '</option>'; }).join('');
+  bg.innerHTML = RPMS_TOP_BGS.map(function (c) { return '<option value="' + c[0] + '">' + c[1] + '</option>'; }).join('');
+  tc.value = p.topColor || '#FFC83D'; bg.value = p.topBg || 'navy';
+}
+function psPrefSave() {
+  try { localStorage.setItem('rpms_stamp', JSON.stringify({ topColor: document.getElementById('ps-tc').value, topBg: document.getElementById('ps-bg').value })); } catch (e) {}
+  psPreview();
+}
+function psGeo() {
+  var la = parseFloat(document.getElementById('ps-la').value), lo = parseFloat(document.getElementById('ps-lo').value);
+  if (!isFinite(la) || !isFinite(lo)) { showToast('⚠️ पहले GPS निर्देशांक भरें'); return; }
+  var b = document.getElementById('ps-geo'); b.disabled = true; b.textContent = '⏳';
+  rpmsAddress(la, lo).then(function (a) { if (a) { document.getElementById('ps-pl').value = a; psPreview(); } else showToast('पता नहीं मिला'); })
+    .catch(function (e) { showToast('❌ ' + (e.message || e)); })
+    .then(function () { b.disabled = false; b.textContent = '📍 पता लाएँ'; });
+}
+function _psRender(cv, maxSide) {
+  var img = _ps.img, w = img.width, h = img.height, sc = Math.min(1, maxSide / Math.max(w, h));
+  cv.width = Math.round(w * sc); cv.height = Math.round(h * sc);
+  var g = cv.getContext('2d'); g.drawImage(img, 0, 0, cv.width, cv.height);
+  rpmsStamp(g, cv.width, cv.height, _psOpts());
+}
+function psPreview(now) {
+  if (!_ps.img) return;
+  clearTimeout(_ps.timer);
+  _ps.timer = setTimeout(function () { _psRender(document.getElementById('ps-canvas'), 1400); }, now === true ? 0 : 150);
+}
+function psReset() {
+  document.getElementById('ps-d').value = _ps.origDate;
+  document.getElementById('ps-tm').value = _ps.origTime;
+  psPreview();
+}
+function psDownload() {
+  if (!_ps.img) return;
+  var btn = document.getElementById('ps-go'); btn.disabled = true; btn.textContent = 'बन रही है…';
+  try { var _ad = document.getElementById('ps-pl').value.trim(); if (_ad && _ps.addrKey) localStorage.setItem(_ps.addrKey, _ad); } catch (e) {}
+  setTimeout(function () {
+    var cv = document.createElement('canvas');
+    _psRender(cv, 4096);
+    cv.toBlob(function (b) {
+      btn.disabled = false; btn.textContent = '⬇ मुहर के साथ डाउनलोड';
+      if (!b) { showToast('❌ फोटो नहीं बनी'); return; }
+      var dv = document.getElementById('ps-d').value, tv = document.getElementById('ps-tm').value;
+      var name = String(_ps.doc.File_Name || 'photo').replace(/\.[^.]+$/, '') + '_stamp' + (dv ? '_' + dv.replace(/-/g, '') : '') + (tv ? tv.replace(':', '') : '') + '.jpg';
+      var u = URL.createObjectURL(b), a = document.createElement('a');
+      a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(u); }, 60000);
+      showToast('✅ मुहर लगी फोटो डाउनलोड हुई');
+    }, 'image/jpeg', 0.92);
+  }, 30);
+}
+// फोटो viewer से फोटो हटाना (Doc_ID + link दोनों मिलाकर — वही पंक्ति)
+function psDelete() {
+  var d = _ps.doc; if (!d) return;
+  var link = String(d.Drive_Link || d['Google_Drive\nLink'] || '');
+  appAsk({ title: 'फोटो हटाएँ?', msg: '"' + (d.File_Name || d.Doc_ID) + '" स्थायी रूप से हट जाएगी — सर्वर से भी।', note: 'यह वापस नहीं होगा।', kind: 'danger', okText: 'हाँ, हटाएँ' }).then(function (ok) {
+    if (!ok) return;
+    _opStart();
+    google.script.run
+      .withSuccessHandler(function (res) {
+        _opEnd();
+        if (!res || !res.success) { alert('❌ ' + ((res && res.msg) || 'हटाई नहीं जा सकी')); return; }
+        D.docs = (D.docs || []).filter(function (x) { return !(x.Doc_ID === d.Doc_ID && String(x.Drive_Link || x['Google_Drive\nLink'] || '') === link); });
+        closeModal('photo-stamp-modal');
+        showToast('✅ फोटो हटाई गई');
+        _cuRefreshViews(d);
+      })
+      .withFailureHandler(function (e) { _opEnd(); alert('❌ ' + (e.message || e)); })
+      .deleteDocument(d.Doc_ID, link);
+  });
+}
+function _cuRefreshViews(d) {
+  try { if (typeof renderDocs === 'function') renderDocs(); } catch (e) {}
+  try { if (d && d.Project_ID && typeof renderPdpDocs === 'function') renderPdpDocs(d.Project_ID); } catch (e) {}
+  try { var rid = d && String(d.Road_IDs || '').split(',')[0].trim(); if (rid && typeof renderRoadDocsTab === 'function') renderRoadDocsTab(rid); } catch (e) {}
+  try { cuUpdateTip(); } catch (e) {}
+  try { if (document.getElementById('page-cleanup').classList.contains('active')) renderCleanup(); } catch (e) {}
+}
+
+// ══ UNUSED DELETE (सफ़ाई) — समाप्त परियोजनाओं की फ़ाइलें चुनकर एक साथ हटाना ══
+// रिकॉर्ड (परियोजना/पत्र/बिल) नहीं हटते — सिर्फ़ फ़ाइलें। 4_Documents की पंक्ति (दस्तावेज़ ही फ़ाइल है) हटती है।
+var _cu = { sizes: {}, asked: {}, sel: {}, open: {}, cands: [] };
+var CU_GROUPS = { photo: '📷 फोटो', letter: '✉️ पत्रों की स्कैन', bill: '🧾 बिलों की स्कैन' };
+function _cuParse(s) {
+  s = String(s || '').trim(); if (!s) return null;
+  var m = s.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})/);
+  if (m) return new Date(+m[3], +m[2] - 1, +m[1]);
+  m = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (m) return new Date(+m[1], +m[2] - 1, +m[3]);
+  return null;
+}
+function _cuFid(l) { var m = String(l || '').match(/\/(?:d|f)\/([a-zA-Z0-9_-]+)\//); return m ? m[1] : ''; }
+function _cuKey(f) { return f.kind + '|' + f.id + '|' + f.link; }
+function _cuBytes(b) { if (b == null) return ''; if (b < 1024 * 1024) return Math.max(1, Math.round(b / 1024)) + ' KB'; if (b < 1024 * 1024 * 1024) return (b / 1048576).toFixed(1) + ' MB'; return (b / 1073741824).toFixed(2) + ' GB'; }
+function _cuAge(m) { if (m == null) return 'तिथि दर्ज नहीं'; var y = Math.floor(m / 12), mm = Math.floor(m % 12); return (y ? y + ' वर्ष ' : '') + (mm || !y ? mm + ' माह ' : '') + 'पहले'; }
+function _cuFiles(pid) {
+  var out = [];
+  (D.docs || []).forEach(function (d) {
+    if (String(d.Project_ID || '').trim() !== pid) return;
+    var l = String(d.Drive_Link || d['Google_Drive\nLink'] || '').trim();
+    if (!l || /^pending:/.test(l)) return;
+    var img = /\.(jpe?g|png|webp|gif|heic)$/i.test(d.File_Name || '');
+    out.push({ kind: 'doc', id: d.Doc_ID, link: l, name: d.File_Name || d.Doc_ID, grp: img ? 'photo' : 'doc:' + (d.Category_Name || d.Sub_Type || 'अन्य'), date: d.Upload_Date || '', fid: _cuFid(l) });
+  });
+  (D.letters || []).forEach(function (t) {
+    if (String(t.Project_ID || '').trim() !== pid) return;
+    var l = String(t.Drive_Link || t['Drive_Link\n(Scan)'] || '').trim(); if (!l) return;
+    out.push({ kind: 'letter', id: t.Letter_ID, link: l, name: (t.Letter_No || t.Letter_ID || '') + (t.Subject ? ' — ' + t.Subject : ''), grp: 'letter', date: t.Letter_Date || '', fid: _cuFid(l) });
+  });
+  (D.bills || []).forEach(function (b) {
+    if (String(b.Project_ID || '').trim() !== pid) return;
+    var l = String(b.Drive_Link || '').trim(); if (!l) return;
+    out.push({ kind: 'bill', id: b.Bill_ID, link: l, name: (b.Bill_Number ? 'बिल ' + b.Bill_Number : b.Bill_ID) + (b.File_Name ? ' — ' + b.File_Name : ''), grp: 'bill', date: b.Bill_Date || '', fid: _cuFid(l) });
+  });
+  return out;
+}
+function _cuCandidates(months, withDump) {
+  var now = new Date();
+  return (D.projects || []).map(function (p) {
+    var st = String(p.Status || '').trim().toLowerCase();
+    var done = /^(completed|complete|closed)$/.test(st), dumped = st === 'dumped';
+    if (!done && !(withDump && dumped)) return null;
+    var end = _cuParse(p.Actual_End_Date) || _cuParse(p.Overall_End_Date || p['Overall_End\nDate']);
+    var ageM = end ? (now - end) / (30.44 * 86400000) : null;
+    if (!dumped && months > 0 && (ageM == null || ageM < months)) return null;
+    var files = _cuFiles(String(p.Project_ID || '').trim());
+    if (!files.length) return null;
+    var groups = {}, order = [];
+    files.forEach(function (f) { if (!groups[f.grp]) { groups[f.grp] = []; order.push(f.grp); } groups[f.grp].push(f); });
+    var rank = function (g) { return g === 'photo' ? 0 : g.indexOf('doc:') === 0 ? 1 : g === 'letter' ? 2 : 3; };
+    order.sort(function (a, b) { return rank(a) - rank(b) || a.localeCompare(b); });
+    return { p: p, pid: String(p.Project_ID || '').trim(), end: end, ageM: ageM, dumped: dumped, files: files, groups: order.map(function (g) { return { g: g, files: groups[g] }; }) };
+  }).filter(Boolean).sort(function (a, b) { return (b.ageM == null ? -1 : b.ageM) - (a.ageM == null ? -1 : a.ageM); });
+}
+function _cuSize(list) { var t = 0, known = true; list.forEach(function (f) { var s = _cu.sizes[f.fid]; if (s == null) known = false; else t += s; }); return { t: t, known: known }; }
+function _cuSizeTxt(list) { var s = _cuSize(list); return s.t || s.known ? (s.known ? '' : '≥ ') + _cuBytes(s.t) : ''; }
+function _cuAskSizes(files) {
+  var ids = []; files.forEach(function (f) { if (f.fid && _cu.sizes[f.fid] == null && !_cu.asked[f.fid]) { _cu.asked[f.fid] = 1; ids.push(f.fid); } });
+  if (!ids.length) return;
+  google.script.run.withSuccessHandler(function (map) {
+    map = map || {}; ids.forEach(function (id) { _cu.sizes[id] = map[id] != null ? map[id] : 0; });
+    if (document.getElementById('page-cleanup').classList.contains('active')) _cuPaint();
+  }).withFailureHandler(function () {}).getFileSizes(ids);
+}
+function _cuGrpLabel(g) { return CU_GROUPS[g] || ('📄 ' + g.slice(4)); }
+
+function renderCleanup() {
+  var months = +document.getElementById('cu-age').value || 0;
+  var withDump = document.getElementById('cu-dump').checked;
+  _cu.cands = _cuCandidates(months, withDump);
+  var all = []; _cu.cands.forEach(function (c) { all = all.concat(c.files); });
+  // चुनाव सिर्फ़ उन्हीं फ़ाइलों का रहे जो अभी सूची में हैं
+  var live = {}; all.forEach(function (f) { live[_cuKey(f)] = 1; });
+  Object.keys(_cu.sel).forEach(function (k) { if (!live[k]) delete _cu.sel[k]; });
+  _cuAskSizes(all);
+  _cuPaint();
+}
+function _cuPaint() {
+  var cands = _cu.cands, months = +document.getElementById('cu-age').value || 0;
+  var all = []; cands.forEach(function (c) { all = all.concat(c.files); });
+  var sg = document.getElementById('cu-suggest'), box = document.getElementById('cu-list');
+  if (!cands.length) {
+    sg.innerHTML = '';
+    box.innerHTML = '<div class="card" style="text-align:center;padding:48px 20px;"><div style="font-size:48px;">✨</div><div style="font-size:15px;color:var(--text2);margin-top:8px;">' +
+      (months ? months / 12 >= 1 ? (months / 12) + ' वर्ष' : months + ' माह' : 'अभी') + ' से अधिक पुरानी किसी समाप्त परियोजना की फ़ाइल सर्वर पर नहीं है।</div>' +
+      '<div style="font-size:12px;color:var(--text3);margin-top:6px;">परियोजना का Status "Completed" होने और उसकी अंतिम तिथि (वास्तविक या निर्धारित) से समय गिना जाता है।</div></div>';
+    document.getElementById('cu-bar').style.display = 'none';
+    return;
+  }
+  var photos = all.filter(function (f) { return f.grp === 'photo'; });
+  sg.innerHTML = '<div class="cu-tip"><div style="font-size:30px;">💡</div><div style="flex:1;line-height:1.6;"><b>सुझाव:</b> ' + cands.length + ' परियोजनाएँ समाप्त हो चुकी हैं' +
+    (months ? ' (' + (months >= 12 ? (months / 12) + ' वर्ष' : months + ' माह') + ' से अधिक पहले)' : '') + ' — इनकी <b>' + all.length + ' फ़ाइलें' + (_cuSizeTxt(all) ? ' (' + _cuSizeTxt(all) + ')' : '') + '</b> सर्वर पर जगह घेर रही हैं। ज़रूरत न हो तो चुनकर हटाएँ और जगह बचाएँ।' +
+    '<br><small>परियोजना, पत्र व बिल के रिकॉर्ड नहीं हटते — सिर्फ़ चुनी हुई फ़ाइलें।</small></div>' +
+    (photos.length ? '<button class="btn-primary" onclick="cuSelectGroup(\'photo\')">📷 सभी ' + photos.length + ' फोटो चुनें</button>' : '') + '</div>';
+
+  box.innerHTML = cands.map(function (c, ci) {
+    var nSel = c.files.filter(function (f) { return _cu.sel[_cuKey(f)]; }).length;
+    var st = c.dumped ? '<span class="badge" style="background:#78350f;color:#fff;">Dumped</span>' : '<span class="badge" style="background:#15803d;color:#fff;">' + (c.p.Status || 'Completed') + '</span>';
+    var h = '<div class="cu-card"><div class="cu-head">' +
+      '<input type="checkbox" ' + (nSel && nSel === c.files.length ? 'checked' : '') + ' data-ind="' + (nSel && nSel < c.files.length ? 1 : 0) + '" onchange="cuTog(\'p\',' + ci + ',-1,-1,this.checked)" style="width:18px;height:18px;cursor:pointer;">' +
+      '<div style="flex:1;min-width:0;"><div style="font-weight:700;font-size:14.5px;"><span class="link-cell" onclick="openProjModal(\'' + c.pid.replace(/'/g, "\\'") + '\')">' + pname(c.p) + '</span> <span style="font-size:11.5px;color:var(--text3);font-weight:500;">' + c.pid + '</span> ' + st + '</div>' +
+      '<div style="font-size:12px;color:var(--text3);margin-top:2px;">' + (c.end ? 'समाप्त: ' + _psPad(c.end.getDate()) + '/' + _psPad(c.end.getMonth() + 1) + '/' + c.end.getFullYear() + ' · ' : '') + _cuAge(c.ageM) + '</div></div>' +
+      '<div style="text-align:right;font-size:12.5px;"><b>' + c.files.length + ' फ़ाइलें</b><div class="cu-sz">' + _cuSizeTxt(c.files) + '</div></div></div>';
+    c.groups.forEach(function (g, gi) {
+      var gs = g.files.filter(function (f) { return _cu.sel[_cuKey(f)]; }).length;
+      var ok = c.pid + '|' + g.g, open = !!_cu.open[ok];
+      h += '<div class="cu-grp"><div class="cu-grow" onclick="if(event.target.tagName!==\'INPUT\')cuOpen(\'' + ok.replace(/'/g, "\\'") + '\')">' +
+        '<input type="checkbox" ' + (gs && gs === g.files.length ? 'checked' : '') + ' data-ind="' + (gs && gs < g.files.length ? 1 : 0) + '" onchange="cuTog(\'g\',' + ci + ',' + gi + ',-1,this.checked)" style="width:16px;height:16px;cursor:pointer;">' +
+        '<span style="flex:1;">' + _cuGrpLabel(g.g) + ' <span style="color:var(--text3);">(' + g.files.length + (gs ? ', ' + gs + ' चुनी' : '') + ')</span></span>' +
+        '<span class="cu-sz">' + _cuSizeTxt(g.files) + '</span><span style="color:var(--text3);font-size:11px;">' + (open ? '▼' : '▶') + '</span></div>' +
+        '<div class="cu-files' + (open ? ' open' : '') + '">' + g.files.map(function (f, fi) {
+          var sz = _cu.sizes[f.fid];
+          return '<label class="cu-file"><input type="checkbox" ' + (_cu.sel[_cuKey(f)] ? 'checked' : '') + ' onchange="cuTog(\'f\',' + ci + ',' + gi + ',' + fi + ',this.checked)">' +
+            '<span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="' + String(f.name).replace(/"/g, '&quot;') + '">' + f.name + '</span>' +
+            '<span class="cu-sz">' + (f.date || '') + '</span><span class="cu-sz" style="min-width:56px;text-align:right;">' + (sz != null ? _cuBytes(sz) : '') + '</span>' +
+            '<a href="#" onclick="event.preventDefault();openFileViewer(\'' + f.link.replace(/'/g, "\\'") + '\',\'' + String(f.name).replace(/'/g, "\\'").replace(/"/g, '&quot;') + '\')" style="font-size:11px;text-decoration:none;">👁</a></label>';
+        }).join('') + '</div></div>';
+    });
+    return h + '</div>';
+  }).join('');
+  box.querySelectorAll('input[data-ind="1"]').forEach(function (el) { el.indeterminate = true; });
+  _cuBar();
+}
+function _cuBar() {
+  var sel = _cuSelected(), bar = document.getElementById('cu-bar');
+  bar.style.display = _cu.cands.length ? 'flex' : 'none';
+  document.getElementById('cu-bar-txt').textContent = sel.length ? 'चुनी गई: ' + sel.length + ' फ़ाइलें' + (_cuSizeTxt(sel) ? ' · लगभग ' + _cuSizeTxt(sel) + ' जगह बचेगी' : '') : 'हटाने के लिए फ़ाइलें चुनें (परियोजना, समूह या एक-एक फ़ाइल)';
+  document.getElementById('cu-del').disabled = !sel.length;
+}
+function _cuSelected() { var out = []; _cu.cands.forEach(function (c) { c.files.forEach(function (f) { if (_cu.sel[_cuKey(f)]) out.push(f); }); }); return out; }
+function cuTog(level, ci, gi, fi, on) {
+  var c = _cu.cands[ci]; if (!c) return;
+  var list = level === 'p' ? c.files : level === 'g' ? c.groups[gi].files : [c.groups[gi].files[fi]];
+  list.forEach(function (f) { if (on) _cu.sel[_cuKey(f)] = 1; else delete _cu.sel[_cuKey(f)]; });
+  _cuPaint();
+}
+function cuOpen(k) { _cu.open[k] = !_cu.open[k]; _cuPaint(); }
+function cuSelectAll(on) { _cu.cands.forEach(function (c) { c.files.forEach(function (f) { if (on) _cu.sel[_cuKey(f)] = 1; else delete _cu.sel[_cuKey(f)]; }); }); _cuPaint(); }
+function cuSelectGroup(g) { _cu.cands.forEach(function (c) { c.files.forEach(function (f) { if (f.grp === g) _cu.sel[_cuKey(f)] = 1; }); }); _cuPaint(); }
+function cuDelete() {
+  var sel = _cuSelected(); if (!sel.length) return;
+  var projs = {}; sel.forEach(function (f) { projs[f.kind + f.id] = 1; });
+  appAsk({
+    title: sel.length + ' फ़ाइलें हटाएँ?',
+    msg: 'चुनी हुई ' + sel.length + ' फ़ाइलें' + (_cuSizeTxt(sel) ? ' (लगभग ' + _cuSizeTxt(sel) + ')' : '') + ' सर्वर से स्थायी रूप से हट जाएँगी।',
+    note: 'परियोजना, पत्र और बिल के रिकॉर्ड बने रहेंगे — सिर्फ़ फ़ाइलें हटेंगी। यह वापस नहीं होगा।',
+    kind: 'danger', okText: 'हाँ, ' + sel.length + ' फ़ाइलें हटाएँ'
+  }).then(function (ok) {
+    if (!ok) return;
+    var btn = document.getElementById('cu-del'); btn.disabled = true; btn.textContent = '⏳ हटाई जा रही हैं…';
+    _opStart();
+    google.script.run
+      .withSuccessHandler(function (res) {
+        _opEnd(); btn.textContent = '🗑 चुनी हुई फ़ाइलें हटाएँ';
+        if (!res || !res.success) { alert('❌ ' + ((res && res.msg) || 'हटाई नहीं जा सकीं')); _cuBar(); return; }
+        // स्थानीय डेटा भी तुरंत अपडेट
+        var gone = {}; sel.forEach(function (f) { gone[_cuKey(f)] = 1; });
+        D.docs = (D.docs || []).filter(function (d) { return !gone['doc|' + d.Doc_ID + '|' + String(d.Drive_Link || d['Google_Drive\nLink'] || '').trim()]; });
+        (D.letters || []).forEach(function (t) { var k = 'letter|' + t.Letter_ID + '|' + String(t.Drive_Link || t['Drive_Link\n(Scan)'] || '').trim(); if (gone[k]) { t.Drive_Link = ''; if (t['Drive_Link\n(Scan)'] != null) t['Drive_Link\n(Scan)'] = ''; } });
+        (D.bills || []).forEach(function (b) { if (gone['bill|' + b.Bill_ID + '|' + String(b.Drive_Link || '').trim()]) { b.Drive_Link = ''; b.File_Name = ''; } });
+        _cu.sel = {};
+        showToast('✅ ' + res.done + ' फ़ाइलें हटाई गईं' + (res.failed ? ' · ' + res.failed + ' नहीं मिलीं' : ''));
+        renderCleanup(); cuUpdateTip();
+        try { if (typeof renderDocs === 'function') renderDocs(); } catch (e) {}
+      })
+      .withFailureHandler(function (e) { _opEnd(); btn.textContent = '🗑 चुनी हुई फ़ाइलें हटाएँ'; _cuBar(); alert('❌ ' + (e.message || e)); })
+      .cleanupDeleteFiles(sel.map(function (f) { return { kind: f.kind, id: f.id, link: f.link }; }));
+  });
+}
+// डैशबोर्ड पर अपने-आप सुझाव + बाएँ मेनू का badge (सिर्फ़ Admin; 1 वर्ष से पुरानी समाप्त + Dump परियोजनाएँ)
+function cuUpdateTip() {
+  var isAdmin = _currentUser && _currentUser.role === 'admin';
+  var tip = document.getElementById('dash-cleanup-tip'), bdg = document.getElementById('pl-cleanup');
+  if (!isAdmin) { if (tip) tip.style.display = 'none'; if (bdg) bdg.style.display = 'none'; return; }
+  var cands = _cuCandidates(12, true), n = 0;
+  cands.forEach(function (c) { n += c.files.length; });
+  if (bdg) { bdg.textContent = cands.length; bdg.style.display = cands.length ? '' : 'none'; }
+  if (!tip) return;
+  var hidden = false; try { hidden = sessionStorage.getItem('rms_cu_tip_hide') === String(n); } catch (e) {}
+  if (!cands.length || hidden) { tip.style.display = 'none'; return; }
+  tip.style.display = '';
+  tip.innerHTML = '<div class="cu-tip"><div style="font-size:30px;">🧹</div><div style="flex:1;line-height:1.6;"><b>सर्वर पर जगह बचाएँ:</b> ' + cands.length + ' परियोजनाएँ एक वर्ष से अधिक पहले समाप्त हो चुकी हैं — इनकी <b>' + n + ' पुरानी फ़ाइलें</b> अब भी सर्वर पर हैं।</div>' +
+    '<button class="btn-primary" onclick="showPage(\'cleanup\',null,document.getElementById(\'pl-cleanup-link\'))">देखें और हटाएँ</button>' +
+    '<button class="btn-secondary" onclick="try{sessionStorage.setItem(\'rms_cu_tip_hide\',\'' + n + '\')}catch(e){};document.getElementById(\'dash-cleanup-tip\').style.display=\'none\'">बाद में</button></div>';
+}
+
 // ── Designed confirm dialog — Promise आधारित ──
-// उपयोग: if (!(await appConfirm({title:'हटाएँ?', msg:'...', note:'...', kind:'danger'}))) return;
-function appConfirm(opts) {
+// उपयोग: if (!(await appAsk({title:'हटाएँ?', msg:'...', note:'...', kind:'danger'}))) return;
+function appAsk(opts) {   // (appConfirm नाम पुराने positional dialog का है — दोनों एक नाम से टकराते थे)
   opts = (typeof opts === 'string') ? { msg: opts } : (opts || {});
   return new Promise(function (resolve) {
     var ov  = document.getElementById('app-confirm');
@@ -10609,9 +11790,19 @@ function fileDownloadUrl(lnk) {
 }
 
 // ── Road Documents Tab ────────────────────────────────────────
+var _rdFiles = 0;
 function renderRoadDocsTab(rid) {
   var el = document.getElementById('rdocs-content');
   if (!el || !rid) return;
+  var _re = String(rid).replace(/'/g, "\\'");
+  var _rdTabs = '<div class="pg-tabs"><button class="' + (_rdFiles ? '' : 'on') + '" onclick="_rdFiles=0;renderRoadDocsTab(\'' + _re + '\')">📸 फोटो — चैनेज / तारीख वार</button>' +
+    '<button class="' + (_rdFiles ? 'on' : '') + '" onclick="_rdFiles=1;renderRoadDocsTab(\'' + _re + '\')">📁 दस्तावेज़ — फ़ोल्डर-वार</button></div>';
+  if (!_rdFiles) {
+    var _rd = (D.roads || []).find(function (r) { return String(r.Road_ID) === String(rid); }) || {};
+    el.innerHTML = _rdTabs + '<div id="rd-photos-box"></div>';
+    pgRender('rd-photos-box', 'r:' + rid, _rd.Road_Name || rid, pgRoadDocs(rid), pgRoadSurveys(rid), 'इस सड़क की अभी कोई फोटो नहीं।');
+    return;
+  }
 
   var road  = (D.roads||[]).find(function(r){ return r.Road_ID===rid; }) || {};
   var cats  = (D.docCats&&D.docCats.length) ? D.docCats : DEFAULT_DOC_CATS_JS;
@@ -10753,7 +11944,7 @@ function renderRoadDocsTab(rid) {
     });
   }
 
-  el.innerHTML = html;
+  el.innerHTML = _rdTabs + html;
 
   // ── भुगतान-ऐप के बिल (कैटेगरी 8 — Bill Copy) हर परियोजना के लिए lazy-load करें ──
   projIds.forEach(function(pid){
@@ -11814,11 +13005,24 @@ function renderPdpDocCat(pid, cat) {
     return;
   }
 
+  // ── Site Photographs (Cat 7): दो हिस्से — फोटो (चैनेज/तारीख वार) | फ़ाइल सूची (बदलें/हटाएँ) ──
+  var _p7tabs = '';
+  if (String(cat) === '7') {
+    var _pe7 = pid.replace(/'/g, "\\'");
+    _p7tabs = '<div class="pg-tabs"><button class="' + (_pgFiles ? '' : 'on') + '" onclick="_pgFiles=0;renderPdpDocCat(\'' + _pe7 + '\',\'7\')">📸 फोटो — चैनेज / तारीख वार</button>' +
+      '<button class="' + (_pgFiles ? 'on' : '') + '" onclick="_pgFiles=1;renderPdpDocCat(\'' + _pe7 + '\',\'7\')">📁 फ़ाइल सूची — बदलें / हटाएँ</button></div>';
+    if (!_pgFiles) {
+      container.innerHTML = _p7tabs + '<div id="pdp-photos-box"></div>';
+      renderPdpPhotos(pid);
+      return;
+    }
+  }
+
   // ── REGULAR CATEGORIES 1,2,4,5,6,7 ──────────────────────
   var cn   = String(cat);
   var docs = D.docs.filter(function(d){ return d.Project_ID===pid && (d.Category_No||d['Cat\nNo.'])===cn; });
   if (!docs.length) {
-    container.innerHTML = '<div style="text-align:center;padding:80px 20px;"><div style="font-size:56px;margin-bottom:14px;">📁</div><div style="font-size:15px;color:var(--text2);">कोई दस्तावेज़ अभी तक नहीं जोड़ा गया।</div><div style="font-size:13px;color:var(--text3);margin-top:6px;">ऊपर "📤 Upload" बटन से जोड़ें</div></div>';
+    container.innerHTML = _p7tabs + '<div style="text-align:center;padding:80px 20px;"><div style="font-size:56px;margin-bottom:14px;">📁</div><div style="font-size:15px;color:var(--text2);">कोई दस्तावेज़ अभी तक नहीं जोड़ा गया।</div><div style="font-size:13px;color:var(--text3);margin-top:6px;">ऊपर "📤 Upload" बटन से जोड़ें</div></div>';
     return;
   }
   var cardHtml = '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px;">';
@@ -11848,7 +13052,7 @@ function renderPdpDocCat(pid, cat) {
     cardHtml += '</div></div>';
   });
   cardHtml += '</div>';
-  container.innerHTML = cardHtml;
+  container.innerHTML = _p7tabs + cardHtml;
 }
 // ── placeholder for old renderPdpDocs body (now in renderPdpDocCat) ──
 var _oldRdpBody_IGNORE = null; // intentionally blank
@@ -13957,7 +15161,7 @@ function deleteDoc(docId, fileName, pid) {
 
 function switchPdpPane(pane) {
   _pdpPane = pane;
-  var navKeys = ['roads','doc-1','doc-2','doc-conv','doc-4','doc-5','doc-6','doc-7','doc-8','fin','ltrs'];
+  var navKeys = ['roads','doc-1','doc-2','doc-conv','doc-4','doc-5','doc-6','doc-7','doc-8','fin','ltrs','survey'];
   navKeys.forEach(function(k) {
     var el = document.getElementById('pdp-nav-'+k);
     if (!el) return;
@@ -13967,7 +15171,7 @@ function switchPdpPane(pane) {
     el.style.borderLeftColor = active ? '#5b9bd5' : 'transparent';
     el.style.fontWeight      = active ? '700' : '400';
   });
-  ['roads','doc','fin','ltrs'].forEach(function(p) {
+  ['roads','doc','fin','ltrs','survey'].forEach(function(p) {
     var el = document.getElementById('pdp-content-'+p);
     if (el) el.style.display = 'none';
   });
@@ -13993,6 +15197,12 @@ function switchPdpPane(pane) {
     document.getElementById('pdp-content-ltrs').style.display = 'block';
     if (ptEl) ptEl.innerHTML = '✉️ पत्राचार';
     if (paEl) paEl.innerHTML = '';
+
+  } else if (pane === 'survey') {
+    document.getElementById('pdp-content-survey').style.display = 'block';
+    if (ptEl) ptEl.innerHTML = '🧭 सड़क सर्वे';
+    if (paEl) paEl.innerHTML = '';
+    svRenderList('pdp-survey-box', svListFor('project', _pdpActive), 'इस परियोजना का अभी कोई सर्वे नहीं। मोबाइल ऐप → सर्वे → "चालू परियोजना" चुनकर सड़क पर चलते हुए सर्वे करें।');
 
   } else if (pane.indexOf('doc-') === 0) {
     document.getElementById('pdp-content-doc').style.display = 'block';
@@ -14698,7 +15908,7 @@ function resetTabs(prefix){
 
 function switchTab(prefix,id){
   var modal=document.getElementById(prefix+'-modal');
-  var tabMap={road:{work:0,sections:1,rprojects:2,rdocs:3,rofficers:4},proj:{proads:0,pdocs:1,pfin:2,pltrs:3}};
+  var tabMap={road:{work:0,sections:1,rprojects:2,rdocs:3,rofficers:4,rsurvey:5},proj:{proads:0,pdocs:1,pfin:2,pltrs:3}};
   var idx=tabMap[prefix][id];
   modal.querySelectorAll('.modal-tab').forEach(function(t,i){t.classList.toggle('active',i===idx);});
   modal.querySelectorAll('.tab-content').forEach(function(t,i){t.classList.toggle('active',i===idx);});

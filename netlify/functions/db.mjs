@@ -26,8 +26,16 @@ const baseUrl = () => {
   try { return new URL(raw).origin; }
   catch (e) { return raw.replace(/\/+$/, ''); }
 };
+// CORS — Android ऐप (https://localhost origin) से भी call हो सके।
+// login token body में जाता है (cookie नहीं), इसलिए '*' सुरक्षित है।
+const CORS = {
+  'access-control-allow-origin': '*',
+  'access-control-allow-methods': 'GET, POST, OPTIONS',
+  'access-control-allow-headers': 'content-type',
+  'access-control-max-age': '86400'
+};
 const json = (obj, status = 200) =>
-  new Response(JSON.stringify(obj), { status, headers: { 'content-type': 'application/json; charset=utf-8' } });
+  new Response(JSON.stringify(obj), { status, headers: { 'content-type': 'application/json; charset=utf-8', ...CORS } });
 
 const envReady = () => !!(env('SUPABASE_URL') && env('SUPABASE_SERVICE_KEY') && env('APP_SECRET') && env('APP_USERS'));
 
@@ -44,8 +52,10 @@ function users() {
 
 // ── stateless HMAC tokens ──
 const sign = (data) => crypto.createHmac('sha256', env('APP_SECRET')).update(data).digest('base64url');
-function makeToken(user, role, name) {
-  const payload = Buffer.from(JSON.stringify({ u: user, r: role, n: name, e: Date.now() + 8 * 3600 * 1000 })).toString('base64url');
+// वेबसाइट: 8 घंटे; मोबाइल ऐप: 30 दिन (field में कई दिन offline रहने पर भी sync के लिए दोबारा login न करना पड़े)
+function makeToken(user, role, name, long) {
+  const life = long ? 30 * 24 * 3600 * 1000 : 8 * 3600 * 1000;
+  const payload = Buffer.from(JSON.stringify({ u: user, r: role, n: name, e: Date.now() + life })).toString('base64url');
   return payload + '.' + sign(payload);
 }
 function checkToken(t) {
@@ -185,6 +195,7 @@ const publicUrl = (p) => baseUrl() + '/storage/v1/object/public/' + BUCKET + '/'
 const fileOut = (r) => r ? ({ id: r.id, name: r.name, mime: r.mime, folder: r.folder, created: r.created_at, url: publicUrl(r.path) }) : null;
 
 export default async (req) => {
+  if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
   // GET = health/mode probe (app इससे local↔cloud mode तय करता है)
   if (req.method === 'GET') {
     return envReady() ? json({ ok: true, cloud: true })
@@ -209,7 +220,7 @@ export default async (req) => {
       if (row) {
         if (row.active === false) return json({ ok: true, result: { success: false, message: 'यह खाता निष्क्रिय है — Admin से संपर्क करें।' } });
         if (!verifyPw(pass, row.pass_salt, row.pass_hash)) return json({ ok: true, result: { success: false, message: 'गलत यूजर ID या पासवर्ड।' } });
-        return json({ ok: true, result: { success: true, token: makeToken(row.username, row.role, row.name), role: row.role, name: row.name } });
+        return json({ ok: true, result: { success: true, token: makeToken(row.username, row.role, row.name, a.device === 'mobile'), role: row.role, name: row.name } });
       }
       // टेबल भर चुका है → वही एकमात्र सत्य; env fallback बंद (हटाए users वापस न आएँ)
       if (await tableHasUsers()) {
@@ -221,7 +232,7 @@ export default async (req) => {
         return json({ ok: true, result: { success: false, message: 'गलत यूजर ID या पासवर्ड।' } });
       }
       try { await seedEnvUsers(); } catch (e) { /* seed विफल हो तो भी login चले */ }
-      return json({ ok: true, result: { success: true, token: makeToken(key, u.role, u.name), role: u.role, name: u.name } });
+      return json({ ok: true, result: { success: true, token: makeToken(key, u.role, u.name, a.device === 'mobile'), role: u.role, name: u.name } });
     }
     if (op === 'session') {
       const o = checkToken(a.token);
@@ -363,9 +374,41 @@ export default async (req) => {
       return json({ ok: true, result: true });
     }
 
+    // ── मोबाइल ऐप: एक request में कई sheet-ops (क्रम से; पहली त्रुटि पर रुकता है) ──
+    // soft=true वाली call की त्रुटि नज़रअंदाज़ (जैसे पहले ही हटाई जा चुकी फ़ाइल)
+    if (op === 'batch') {
+      const SHEET_OPS = {
+        ensureSheet: (x) => rpc('ss_ensure_sheet', { p_ss: String(x.ss), p_sheet: String(x.sheet) }),
+        deleteSheet: (x) => rpc('ss_delete_sheet', { p_ss: String(x.ss), p_sheet: String(x.sheet) }),
+        appendRow:   (x) => rpc('ss_append_row', { p_ss: String(x.ss), p_sheet: String(x.sheet), p_cells: x.cells || [] }),
+        setCells:    (x) => rpc('ss_set_cells', { p_ss: String(x.ss), p_sheet: String(x.sheet), p_row: x.row | 0, p_col: x.col | 0, p_values: x.values || [] }),
+        deleteRow:   (x) => rpc('ss_delete_row', { p_ss: String(x.ss), p_sheet: String(x.sheet), p_row: x.row | 0 }),
+        deleteRowsWhere: (x) => rpc('ss_delete_rows_where', { p_ss: String(x.ss), p_sheet: String(x.sheet), p_col: x.col | 0, p_value: String(x.value == null ? '' : x.value) }),
+        deleteFile: async (x) => {
+          const p = await rpc('ss_delete_file', { p_id: String(x.id) });
+          if (p) await sb('/storage/v1/object/' + BUCKET + '/' + encPath(p), { method: 'DELETE' }).catch(() => {});
+        }
+      };
+      const calls = Array.isArray(a.calls) ? a.calls.slice(0, 60) : [];
+      let done = 0;
+      for (const c of calls) {
+        const fn = SHEET_OPS[c && c.op];
+        if (!fn) throw new Error('batch में अमान्य op: ' + (c && c.op));
+        try { await fn(c.args || {}); }
+        catch (e) { if (!c.soft) { e.message = 'batch #' + (done + 1) + ': ' + e.message; throw e; } }
+        done++;
+      }
+      return json({ ok: true, result: { done } });
+    }
+
     switch (op) {
       // workbook/sheet ops → schema के ss_* RPC functions
       case 'loadAll':     return json({ ok: true, result: (await rpc('ss_get_all', { p_ss: String(a.ss) })) || {} });
+      // मोबाइल ऐप: 'main' आख़िरी बार कब बदली (पूरा data दोबारा लाना है या नहीं)
+      case 'mainStamp': {
+        const r = await sb('/rest/v1/spreadsheets?id=eq.main&select=updated_at');
+        return json({ ok: true, result: (r && r[0] && r[0].updated_at) || '' });
+      }
       // सभी payment-स्प्रेडशीट (main छोड़कर) का "Payments" शीट कुल — एक ही server-side गणना
       // (पहले हर परियोजना को अलग loadAll करना पड़ता था → परियोजनाएँ पेज धीमा/Wait)
       case 'payTotals': {
@@ -440,6 +483,17 @@ export default async (req) => {
       case 'registerFile': {
         await rpc('ss_register_file', { p_id: String(a.id), p_path: String(a.path), p_name: String(a.name || 'file'), p_folder: String(a.folder || ''), p_mime: String(a.mime || 'application/octet-stream'), p_size: a.size | 0 });
         return json({ ok: true, result: { id: String(a.id), name: String(a.name || ''), mime: String(a.mime || ''), folder: String(a.folder || ''), created: new Date().toISOString(), url: publicUrl(String(a.path)) } });
+      }
+      case 'fileSizes': {
+        // { id: bytes } — सफ़ाई पेज पर "कितनी जगह बचेगी" दिखाने के लिए
+        const ids = (Array.isArray(a.ids) ? a.ids : []).map(String).filter(x => /^[0-9a-fA-F-]{36}$/.test(x)).slice(0, 5000);
+        const out = {};
+        for (let i = 0; i < ids.length; i += 150) {
+          const part = ids.slice(i, i + 150);
+          const rows = await sb('/rest/v1/files?select=id,size&id=in.(' + part.join(',') + ')') || [];
+          rows.forEach(r => { out[r.id] = Number(r.size) || 0; });
+        }
+        return json({ ok: true, result: out });
       }
       case 'fileRecord': {
         const r = await rpc('ss_file_by_id', { p_id: String(a.id) });

@@ -5,3 +5,16 @@
 # /api/db — Supabase से जोड़ने वाला server-side function
 [functions]
   directory = "netlify/functions"
+
+# मोबाइल ऐप (APK) नए संस्करण की जाँच के लिए apk.json पढ़ता है
+[[headers]]
+  for = "/app/apk.json"
+  [headers.values]
+    Access-Control-Allow-Origin = "*"
+    Cache-Control = "no-cache"
+
+[[headers]]
+  for = "/app/road-mgmt.apk"
+  [headers.values]
+    Content-Type = "application/vnd.android.package-archive"
+    Content-Disposition = "attachment; filename=road-mgmt.apk"

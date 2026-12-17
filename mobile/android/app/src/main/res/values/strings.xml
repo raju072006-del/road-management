@@ -1,0 +1,9 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">सड़क प्रबंधन</string>
+    <string name="title_activity_main">सड़क प्रबंधन</string>
+    <string name="package_name">in.roadmgmt.app</string>
+    <string name="custom_url_scheme">in.roadmgmt.app</string>
+    <string name="capacitor_background_geolocation_notification_channel_name">सड़क सर्वे (GPS)</string>
+    <string name="capacitor_background_geolocation_notification_color">#1F4B8F</string>
+</resources>

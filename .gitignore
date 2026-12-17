@@ -4,3 +4,6 @@
 # OS/editor junk
 Thumbs.db
 Desktop.ini
+
+# Local Netlify folder
+.netlify

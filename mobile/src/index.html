@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#1f4b8f">
+  <meta name="color-scheme" content="light dark">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="format-detection" content="telephone=no">
+  <title>सड़क प्रबंधन</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+  <link rel="stylesheet" href="app.css?v=__VER__">
+</head>
+<body>
+  <div id="splash" class="splash">
+    <div class="splash-logo"><img src="icons/icon-192.png" alt=""></div>
+    <div class="splash-title">सड़क प्रबंधन</div>
+    <div class="splash-sub">लोड हो रहा है…</div>
+  </div>
+
+  <div id="app" class="app" hidden>
+    <header id="topbar" class="topbar"></header>
+    <main id="view" class="view"></main>
+    <nav id="bottomnav" class="bottomnav"></nav>
+  </div>
+
+  <div id="layer"></div>
+  <div id="toasts" class="toasts" aria-live="polite"></div>
+
+  <input type="file" id="in-camera" accept="image/*" capture="environment" hidden>
+  <input type="file" id="in-gallery" accept="image/*" multiple hidden>
+  <input type="file" id="in-doc" accept=".pdf,.jpg,.jpeg,.png,.webp,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.zip" multiple hidden>
+
+  <script src="vendor/leaflet/leaflet.js"></script>
+  <script src="config.js?v=__VER__"></script>
+  <script src="app.js?v=__VER__"></script>
+</body>
+</html>

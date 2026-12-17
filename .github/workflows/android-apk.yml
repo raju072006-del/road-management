@@ -1,0 +1,33 @@
+# सड़क प्रबंधन — Android APK बनाना (GitHub पर, बिना अपने PC पर Android SDK के)
+# GitHub → Actions → "Android APK" → Run workflow → पूरा होने पर नीचे Artifacts से APK डाउनलोड करें।
+# सर्वर पता: Settings → Secrets and variables → Actions → Variables में MOBILE_SITE_URL (जैसे https://xyz.netlify.app)
+name: Android APK
+on:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Install
+        working-directory: mobile
+        run: npm ci --no-audit --no-fund
+      - name: Build web app
+        working-directory: mobile
+        env:
+          MOBILE_SITE_URL: ${{ vars.MOBILE_SITE_URL }}
+        run: node ../build/build-mobile.js && npx cap sync android
+      - name: Build APK
+        working-directory: mobile/android
+        run: chmod +x gradlew && ./gradlew assembleDebug --no-daemon
+      - uses: actions/upload-artifact@v4
+        with:
+          name: road-mgmt-apk
+          path: mobile/android/app/build/outputs/apk/debug/app-debug.apk

@@ -88,4 +88,8 @@ est = est.replace(/src="app\.js"/g, 'src="app.js?v=' + ver + '"');
 est = est.replace(/href="styles\.css"/g, 'href="styles.css?v=' + ver + '"');
 fs.writeFileSync(estIdx, est, 'utf8');
 console.log('[2/2] deploy\\ ताज़ा — index.html + Road Estimater (login-guard सहित)');
+
+// मोबाइल ऐप — deploy\app (वेबसाइट पर /app) + mobile\www (Android APK)
+require('./build-mobile.js').build();
+require('./build-apk.js').build();
 console.log('OK ✔');

@@ -201,6 +201,146 @@
   function pname(p) { return S(p && (p.Project_Name || p.Project_ID)); }
   function pendingLink(l) { return /^pending:\/\//.test(S(l)); }
 
+  /* ═══════════ हिन्दी टाइपिंग (अंग्रेज़ी अक्षरों से) ═══════════
+     किसी भी लिखने वाले खाने में "sadak" लिखें → ऊपर पट्टी में सड़क / सडक … ; space दबाते ही पहला शब्द लग जाता है।
+     सुझाव Google Input Tools से (internet हो तो); न हो तो ऐप का अपना बदलाव-नियम। बड़े अक्षरों वाले शब्द (BC, PWD) अंग्रेज़ी ही रहते हैं। */
+  var HI = { on: lsGet('rms_hi', false), el: null, bar: null, cache: {}, word: '', ws: 0, busy: false, t: null, seq: 0 };
+  function hiEligible(el) {
+    if (!el || el.readOnly || el.disabled || el.dataset.nohi != null) return false;
+    if (el.tagName === 'TEXTAREA') return true;
+    if (el.tagName !== 'INPUT') return false;
+    var ty = (el.getAttribute('type') || 'text').toLowerCase(), im = (el.getAttribute('inputmode') || '').toLowerCase();
+    if (ty !== 'text' && ty !== 'search') return false;
+    if (/numeric|decimal|url|email|tel/.test(im)) return false;
+    if (/username|password|email|url/.test(el.getAttribute('autocomplete') || '') || el.id === 'lu' || el.id === 'la') return false;
+    return true;
+  }
+  /* बिना internet: सरल नियम (ITRANS जैसा) */
+  var HI_V = [['aa', 'आ', 'ा'], ['ai', 'ऐ', 'ै'], ['au', 'औ', 'ौ'], ['ee', 'ई', 'ी'], ['ii', 'ई', 'ी'], ['oo', 'ऊ', 'ू'], ['uu', 'ऊ', 'ू'], ['ri', 'ऋ', 'ृ'],
+    ['a', 'अ', ''], ['A', 'आ', 'ा'], ['i', 'इ', 'ि'], ['I', 'ई', 'ी'], ['u', 'उ', 'ु'], ['U', 'ऊ', 'ू'], ['e', 'ए', 'े'], ['E', 'ऐ', 'ै'], ['o', 'ओ', 'ो'], ['O', 'औ', 'ौ']];
+  var HI_C = [['ksh', 'क्ष'], ['chh', 'छ'], ['gya', 'ज्ञ'], ['shr', 'श्र'], ['tr', 'त्र'], ['kh', 'ख'], ['gh', 'घ'], ['ch', 'च'], ['jh', 'झ'], ['Th', 'ठ'], ['Dh', 'ढ'], ['th', 'थ'], ['dh', 'ध'],
+    ['ph', 'फ'], ['bh', 'भ'], ['sh', 'श'], ['Sh', 'ष'], ['ng', 'ङ'], ['ny', 'ञ'], ['k', 'क'], ['g', 'ग'], ['c', 'क'], ['j', 'ज'], ['T', 'ट'], ['D', 'ड'], ['R', 'ड़'], ['N', 'ण'], ['t', 'त'], ['d', 'द'],
+    ['n', 'न'], ['p', 'प'], ['f', 'फ़'], ['b', 'ब'], ['m', 'म'], ['y', 'य'], ['r', 'र'], ['l', 'ल'], ['v', 'व'], ['w', 'व'], ['s', 'स'], ['h', 'ह'], ['z', 'ज़'], ['q', 'क़'], ['x', 'क्स']];
+  function hiMatch(list, w, i) { for (var k = 0; k < list.length; k++) if (w.substr(i, list[k][0].length) === list[k][0]) return list[k]; return null; }
+  function hiRule(w) {
+    var out = '', i = 0, prevC = false;
+    while (i < w.length) {
+      var c = hiMatch(HI_C, w, i);
+      if (c) {
+        // n/m + व्यंजन → अनुस्वार (संबंध, पंप)
+        if ((c[0] === 'n' || c[0] === 'm') && i > 0 && !prevC && hiMatch(HI_C, w, i + 1) && !hiMatch(HI_V, w, i + 1)) { out += 'ं'; i++; prevC = false; continue; }
+        if (prevC) out += '्';
+        out += c[1]; i += c[0].length; prevC = true; continue;
+      }
+      var v = hiMatch(HI_V, w, i);
+      if (v) { out += prevC ? v[2] : v[1]; i += v[0].length; prevC = false; continue; }
+      out += w[i]; i++; prevC = false;
+    }
+    return out;
+  }
+  function hiFetch(w) {
+    if (HI.cache[w]) return Promise.resolve(HI.cache[w]);
+    if (navigator.onLine === false) return Promise.resolve(null);
+    var ctl = window.AbortController ? new AbortController() : null;
+    var to = setTimeout(function () { if (ctl) ctl.abort(); }, 1800);
+    return fetch('https://inputtools.google.com/request?text=' + encodeURIComponent(w) + '&itc=hi-t-i0-und&num=5&cp=0&cs=1&ie=utf-8&oe=utf-8', ctl ? { signal: ctl.signal } : {})
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        clearTimeout(to);
+        var c = j && j[0] === 'SUCCESS' && j[1] && j[1][0] && j[1][0][1];
+        if (c && c.length) { HI.cache[w] = c; return c; }
+        return null;
+      }).catch(function () { clearTimeout(to); return null; });
+  }
+  function hiCands(w) { return (HI.cache[w] || [hiRule(w)]); }
+  function hiKeepEnglish(w) { return w.length > 1 && w === w.toUpperCase(); }   // BC, PWD, MDR
+  /* caret से ठीक पहले का अंग्रेज़ी शब्द */
+  function hiWordAt(el) {
+    var p = el.selectionStart; if (p == null) return null;
+    var m = /[A-Za-z]+$/.exec(el.value.slice(0, p));
+    return m ? { w: m[0], s: p - m[0].length, e: p } : null;
+  }
+  function hiReplace(el, s, e, txt) {
+    el.setRangeText(txt, s, e, 'end');
+    HI.busy = true; el.dispatchEvent(new Event('input', { bubbles: true })); HI.busy = false;
+  }
+  function hiBar() {
+    if (HI.bar) return HI.bar;
+    var b = document.createElement('div'); b.className = 'hibar'; b.hidden = true;
+    document.body.appendChild(b);
+    b.addEventListener('pointerdown', function (e) { e.preventDefault(); });   // खाने से focus न हटे
+    b.addEventListener('click', function (e) {
+      var t = e.target.closest('[data-hi]'); if (!t || !HI.el) return;
+      var k = t.dataset.hi;
+      if (k === 'tg') { hiSet(!HI.on); return; }
+      var cur = hiWordAt(HI.el); if (!cur) return;
+      hiReplace(HI.el, cur.s, cur.e, k === 'en' ? cur.w + ' ' : t.textContent + ' ');
+      hiPaint();
+    });
+    HI.bar = b; return b;
+  }
+  function hiPos() {
+    var b = HI.bar; if (!b || b.hidden) return;
+    var vv = window.visualViewport, bottom = 0;
+    if (vv) bottom = Math.max(0, window.innerHeight - (vv.height + vv.offsetTop));
+    b.style.bottom = bottom + 'px';
+  }
+  function hiPaint() {
+    var b = hiBar(), el = HI.el;
+    if (!HI.on || !el || document.activeElement !== el || !hiEligible(el)) { b.hidden = true; return; }
+    var cur = hiWordAt(el), h = '<button type="button" class="tg on" data-hi="tg" title="English पर जाएँ">हि</button>';
+    if (!cur) h += '<span class="hint">अंग्रेज़ी अक्षरों में लिखें → हिन्दी (जैसे sadak → सड़क), space से लगेगा</span>';
+    else if (hiKeepEnglish(cur.w)) h += '<span class="hint">बड़े अक्षर — अंग्रेज़ी ही रहेगा</span><button type="button" data-hi="en" class="c">' + esc(cur.w) + '</button>';
+    else h += hiCands(cur.w).slice(0, 5).map(function (c, i) { return '<button type="button" data-hi="c" class="c' + (i ? '' : ' first') + '">' + esc(c) + '</button>'; }).join('') + '<button type="button" data-hi="en" class="c en">' + esc(cur.w) + '</button>';
+    b.innerHTML = h; b.hidden = false; hiPos();
+  }
+  /* ऊपर की पट्टी का EN | हि बटन */
+  function hiSet(on) {
+    HI.on = !!on; lsSet('rms_hi', HI.on);
+    toast(HI.on ? 'हिन्दी टाइपिंग चालू — अंग्रेज़ी अक्षरों में लिखें, space से हिन्दी शब्द लगेगा' : 'English टाइपिंग', 'ok');
+    paintLang(); hiPaint();
+    if (HI.on && HI.el && document.body.contains(HI.el)) { try { HI.el.focus(); } catch (e) {} }
+  }
+  function paintLang() {
+    var b = $('#langpill'); if (!b) return;
+    b.innerHTML = '<span class="' + (HI.on ? '' : 'on') + '">EN</span><span class="' + (HI.on ? 'on' : '') + '">हि</span>';
+    b.setAttribute('aria-label', HI.on ? 'हिन्दी टाइपिंग चालू' : 'English टाइपिंग');
+  }
+  function hiOnInput(e) {
+    if (HI.busy) return;
+    var el = e.target; if (!hiEligible(el)) return;
+    HI.el = el;
+    if (!HI.on) { if (HI.bar) HI.bar.hidden = true; return; }
+    var p = el.selectionStart, before = el.value.slice(0, p);
+    // शब्द के बाद space / विराम लगा → पहला सुझाव लगा दो
+    var m = /([A-Za-z]+)([ \n.,?!।;:)\-])$/.exec(before);
+    if (m && !hiKeepEnglish(m[1]) && (e.inputType || '').indexOf('delete') !== 0) {
+      var w = m[1], s = p - m[0].length, eW = s + w.length;
+      var put = function (c) {
+        if (el.value.slice(s, eW) !== w) return;   // इस बीच बदल गया
+        var keep = el.selectionStart - eW;
+        el.setRangeText(c, s, eW, 'preserve');
+        var np = s + c.length + Math.max(1, keep); el.setSelectionRange(np, np);
+        HI.busy = true; el.dispatchEvent(new Event('input', { bubbles: true })); HI.busy = false;
+        hiPaint();
+      };
+      if (HI.cache[w]) put(HI.cache[w][0]);
+      else hiFetch(w).then(function (c) { put(c ? c[0] : hiRule(w)); });
+      return;
+    }
+    hiPaint();
+    var cur = hiWordAt(el);
+    if (cur && !HI.cache[cur.w] && !hiKeepEnglish(cur.w)) {
+      clearTimeout(HI.t); var seq = ++HI.seq;
+      HI.t = setTimeout(function () { hiFetch(cur.w).then(function () { if (seq === HI.seq) hiPaint(); }); }, 110);
+    }
+  }
+  document.addEventListener('input', hiOnInput, true);
+  document.addEventListener('focusin', function (e) { if (hiEligible(e.target)) { HI.el = e.target; hiPaint(); } });
+  document.addEventListener('focusout', function () { setTimeout(function () { if (!hiEligible(document.activeElement) && HI.bar) HI.bar.hidden = true; }, 60); });
+  document.addEventListener('selectionchange', function () { if (HI.el && document.activeElement === HI.el && HI.bar && !HI.bar.hidden) hiPaint(); });
+  if (window.visualViewport) { window.visualViewport.addEventListener('resize', hiPos); window.visualViewport.addEventListener('scroll', hiPos); }
+
   /* ═══════════ toasts ═══════════ */
   function toast(msg, kind, ms) {
     var box = $('#toasts');
@@ -335,6 +475,7 @@
     if (o.back) h += '<button class="icon-btn" data-back aria-label="पीछे">' + ic('back') + '</button>';
     h += '<div class="grow"><div class="tb-title ' + (o.back ? 'sm' : '') + '">' + esc(o.title) + '</div>' + (o.sub ? '<div class="tb-sub">' + esc(o.sub) + '</div>' : '') + '</div>';
     (o.actions || []).forEach(function (a, i) { h += '<button class="icon-btn" data-tba="' + i + '" aria-label="' + esc(a.label || '') + '">' + ic(a.icon) + '</button>'; });
+    h += '<button class="lang-pill" id="langpill" title="हिन्दी / English टाइपिंग"></button>';
     if (o.sync !== false) h += '<button class="sync-pill" id="syncpill"></button>';
     h += '</div>';
     var tb = $('#topbar');
@@ -344,7 +485,9 @@
     if (bk) bk.onclick = function () { back(o.backTo); };
     var sp = $('#syncpill');
     if (sp) sp.onclick = function () { go('/sync'); };
-    paintSync();
+    var lp = $('#langpill');
+    if (lp) { lp.addEventListener('pointerdown', function (e) { e.preventDefault(); }); lp.onclick = function () { hiSet(!HI.on); }; }
+    paintSync(); paintLang();
   }
   function paintSync() {
     var sp = $('#syncpill'); if (!sp) return;

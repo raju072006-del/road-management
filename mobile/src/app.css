@@ -531,3 +531,16 @@ body.lmap-open #svbar { display: none; }
 .viewer .vbar, .viewer .vfoot { transition: opacity .2s; }
 .viewer .vbar .vgps { opacity: .55; }
 .viewer .vbar .vgps.on { opacity: 1; color: #FFC83D; }
+
+/* हिन्दी / English टाइपिंग */
+.lang-pill { display: inline-flex; align-items: center; gap: 0; border: 1px solid var(--line); background: var(--surf); border-radius: 999px; padding: 2px; margin-right: 6px; font: inherit; flex: none; }
+.lang-pill span { padding: 4px 8px; border-radius: 999px; font-size: 12px; font-weight: 700; color: var(--txt3); line-height: 1.2; }
+.lang-pill span.on { background: var(--pri); color: var(--onpri, #fff); }
+.hibar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 2000; display: flex; align-items: center; gap: 6px; padding: 6px 8px; overflow-x: auto; background: var(--surf); border-top: 1px solid var(--line); box-shadow: 0 -4px 14px rgba(0, 0, 0, .18); scrollbar-width: none; }
+.hibar::-webkit-scrollbar { display: none; }
+.hibar button { flex: none; border: 1px solid var(--line); background: var(--bg); color: var(--txt); font: inherit; font-size: 17px; padding: 7px 13px; border-radius: 10px; }
+.hibar button.first { background: var(--pri); color: var(--onpri, #fff); border-color: var(--pri); font-weight: 700; }
+.hibar button.en { font-size: 14px; color: var(--txt2); }
+.hibar button.tg { font-size: 14px; font-weight: 800; padding: 7px 11px; }
+.hibar button.tg.on { background: color-mix(in srgb, var(--pri) 18%, transparent); color: var(--pri); }
+.hibar .hint { font-size: 12.5px; color: var(--txt2); white-space: nowrap; }

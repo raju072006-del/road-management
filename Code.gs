@@ -1289,6 +1289,7 @@ function _rawSecondary_() {
     mbEntries: sheetToObjects_(ss, '13_MB_Entries'),
     surveys:   sheetToObjects_(ss, '16_Surveys'),
     surveyPts: sheetToObjects_(ss, '17_Survey_Points'),
+    tasks:     sheetToObjects_(ss, '19_Tasks'),
     ofc: {
       departments: ofcRead_(ss, 'OFC_Depts'),
       officers:    ofcRead_(ss, 'OFC_Officers'),
@@ -1318,6 +1319,8 @@ function _scopeSecondary_(raw) {
   return {
     surveys:   surveys,
     surveyPts: (raw.surveyPts || []).filter(function (x) { return !!svSeen[x.Survey_ID]; }),
+    // आदेश / कार्य: अपने (Owner) — admin को सब
+    tasks:     (raw.tasks || []).filter(function (x) { return _isAdmin_() || String(x.Owner || SUPER_ADMIN_) === me; }),
     sections:  (raw.sections  || []).filter(byRoad),
     projRoads: (raw.projRoads || []).filter(byProj),
     // परियोजना-रहित (सड़क के साधारण दस्तावेज़/फोटो) → Road_IDs में से किसी सड़क के owner से
@@ -3476,15 +3479,20 @@ function getRMSFolder_() {
 
 // 4_Documents पंक्ति में फोटो-टैग (Photo_Meta: तारीख-समय, GPS — JSON) — कॉलम न हो तो header में जोड़ दो।
 // फोटो पर कुछ छपता नहीं; ज़रूरत पर इसी टैग से (या बदले समय से) मुहर लगाकर डाउनलोड होता है।
-function docRowWithMeta_(sheet, base, meta) {
-  if (!meta) return base;
+// note: दस्तावेज़ के साथ लिखी टिप्पणी (Doc_Note कॉलम — न हो तो header में जोड़ दो)
+function docRowWithMeta_(sheet, base, meta, note) {
+  if (!meta && !note) return base;
   var lastCol = Math.max(sheet.getLastColumn(), 1);
   var hdr = sheet.getRange(1, 1, 1, lastCol).getValues()[0].map(function (h) { return String(h).trim(); });
-  var c = hdr.indexOf('Photo_Meta');
-  if (c < 0) { c = Math.max(lastCol, base.length); sheet.getRange(1, c + 1).setValue('Photo_Meta'); }
   var row = base.slice();
-  while (row.length < c) row.push('');
-  row[c] = meta;
+  function put(name, val) {
+    var c = hdr.indexOf(name);
+    if (c < 0) { c = Math.max(hdr.length, base.length); sheet.getRange(1, c + 1).setValue(name); hdr[c] = name; }
+    while (row.length < c) row.push('');
+    row[c] = val;
+  }
+  if (meta) put('Photo_Meta', meta);
+  if (note) put('Doc_Note', String(note).slice(0, 500));
   return row;
 }
 
@@ -3524,7 +3532,7 @@ function uploadFileToDrive(payload) {
       if (sheet0) {
         var now0 = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'dd/MM/yyyy');
         docId0 = nextDocId_(sheet0);
-        sheet0.appendRow(docRowWithMeta_(sheet0, [docId0,'',payload.roadIds||'','',payload.catName||'साधारण दस्तावेज़',payload.subType||'',payload.fileName,now0,payload.uploadedBy||'Web Upload',viewUrl0], payload.photoMeta||''));
+        sheet0.appendRow(docRowWithMeta_(sheet0, [docId0,'',payload.roadIds||'','',payload.catName||'साधारण दस्तावेज़',payload.subType||'',payload.fileName,now0,payload.uploadedBy||'Web Upload',viewUrl0], payload.photoMeta||'', payload.docNote||''));
         SBApp.flush();
         CacheService.getScriptCache().removeAll([CACHE_KEY_P, CACHE_KEY_S]);
       }
@@ -3560,7 +3568,7 @@ function uploadFileToDrive(payload) {
         now,
         payload.uploadedBy || 'Web Upload',
         viewUrl
-      ], payload.photoMeta || ''));
+      ], payload.photoMeta || '', payload.docNote || ''));
       // Linked (additional) projects — अलग-अलग rows
       var linked = payload.linkedProjectIds || [];
       linked.forEach(function(lpid) {
@@ -3568,7 +3576,7 @@ function uploadFileToDrive(payload) {
         if (!lpid || lpid === payload.projectId) return;
         var lid = nextDocId_(sheet);
         sheet.appendRow(docRowWithMeta_(sheet, [lid, lpid, '', payload.catNo||'', payload.catName||'',
-          payload.subType||'', payload.fileName, now, payload.uploadedBy||'Web Upload', viewUrl], payload.photoMeta||''));
+          payload.subType||'', payload.fileName, now, payload.uploadedBy||'Web Upload', viewUrl], payload.photoMeta||'', payload.docNote||''));
       });
       CacheService.getScriptCache().removeAll([CACHE_KEY_P, CACHE_KEY_S]);
     }
@@ -3663,7 +3671,7 @@ function uploadPersonalDoc(payload) {
     payload = payload || {};
     var subject = String(payload.subject || '').trim();
     if (!subject) return { success: false, msg: 'विषय/विवरण ज़रूरी है' };
-    if (!payload.base64) return { success: false, msg: 'फाइल ज़रूरी है' };
+    if (!payload.base64 && !payload.pendingFile) return { success: false, msg: 'फाइल ज़रूरी है' };
     var rmsFolder    = getRMSFolder_();
     var personalRoot = getOrCreateFolder_(rmsFolder, 'Personal');
     var userFolder   = getOrCreateFolder_(personalRoot, _owner_() || 'unknown');
@@ -3820,6 +3828,76 @@ function deleteSurveyPoint(pointId) {
     SBApp.flush();
     CacheService.getScriptCache().removeAll([CACHE_KEY_P, CACHE_KEY_S]);
     return { success: true };
+  } catch (e) { return { success: false, msg: String(e.message || e) }; }
+}
+
+// ══════════════════════════════════════════════════════════════
+//  आदेश / कार्य (Office Orders, Circulars, Tasks) — '19_Tasks'
+//  Kind: task = करना है (खुला रहेगा जब तक पूर्ण न हो, Priority-वार) | circular = परिपत्र / स्थायी आदेश (सिर्फ़ रखना)
+//  Priority: 1 अति आवश्यक · 2 आवश्यक · 3 सामान्य · 4 कम
+// ══════════════════════════════════════════════════════════════
+var TASK_HDR_ = ['Task_ID', 'Kind', 'Title', 'Letter_No', 'Letter_Date', 'Issued_By', 'Priority', 'Due_Date', 'Status',
+  'Done_Date', 'Done_Note', 'Project_ID', 'Road_ID', 'File_Name', 'Drive_Link', 'Remarks', 'Owner', 'Created_At'];
+var TASK_EDIT_ = ['Kind', 'Title', 'Letter_No', 'Letter_Date', 'Issued_By', 'Priority', 'Due_Date', 'Status', 'Done_Date', 'Done_Note',
+  'Project_ID', 'Road_ID', 'File_Name', 'Drive_Link', 'Remarks'];
+function _ensureTaskSheet_(ss) {
+  var sh = ss.getSheetByName('19_Tasks');
+  if (!sh) { sh = ss.insertSheet('19_Tasks'); sh.appendRow(TASK_HDR_); }
+  return sh;
+}
+function saveTask(data) {
+  try {
+    data = data || {};
+    if (!String(data.Title || '').trim() && !String(data.Task_ID || '').trim()) return { success: false, msg: 'विषय / आदेश लिखें' };
+    var ss = SBApp.getActiveSpreadsheet();
+    var sh = _ensureTaskSheet_(ss);
+    var id = String(data.Task_ID || '').trim();
+    var f = id ? _svFind_(sh, id) : null;
+    if (f) {
+      if (!_svCanEdit_(f.H, f.v)) return { success: false, msg: 'यह आदेश आपका नहीं है' };
+      _svSetCells_(sh, f, data, TASK_EDIT_);
+    } else {
+      if (!id) { var d = new Date(), p = function (n) { return ('0' + n).slice(-2); }; id = 'TK' + String(d.getFullYear()).slice(2) + p(d.getMonth() + 1) + p(d.getDate()) + p(d.getHours()) + p(d.getMinutes()) + p(d.getSeconds()); }
+      var H = _svHdr_(sh);
+      var kind = data.Kind === 'circular' ? 'circular' : 'task';
+      var rec = Object.assign({ Kind: kind, Priority: kind === 'task' ? '3' : '', Status: kind === 'task' ? 'Open' : 'Kept' }, data,
+        { Task_ID: id, Owner: _owner_(), Created_At: Utilities.formatDate(new Date(), Session.getScriptTimeZone(), "yyyy-MM-dd'T'HH:mm:ss") });
+      sh.appendRow(H.map(function (k) { return rec[k] == null ? '' : rec[k]; }));
+    }
+    SBApp.flush();
+    CacheService.getScriptCache().removeAll([CACHE_KEY_P, CACHE_KEY_S]);
+    return { success: true, id: id };
+  } catch (e) { return { success: false, msg: String(e.message || e) }; }
+}
+// पूर्ण करें / फिर खोलें
+function setTaskStatus(id, status, note) {
+  var today = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd');
+  return status === 'Done'
+    ? saveTask({ Task_ID: id, Status: 'Done', Done_Date: today, Done_Note: String(note || '') })
+    : saveTask({ Task_ID: id, Status: 'Open', Done_Date: '', Done_Note: '' });
+}
+function deleteTask(id) {
+  try {
+    var ss = SBApp.getActiveSpreadsheet();
+    var sh = ss.getSheetByName('19_Tasks'); if (!sh) return { success: true };
+    var f = _svFind_(sh, id); if (!f) return { success: true };
+    if (!_svCanEdit_(f.H, f.v)) return { success: false, msg: 'यह आदेश आपका नहीं है' };
+    sh.deleteRow(f.row);
+    SBApp.flush();
+    CacheService.getScriptCache().removeAll([CACHE_KEY_P, CACHE_KEY_S]);
+    return { success: true };
+  } catch (e) { return { success: false, msg: String(e.message || e) }; }
+}
+// आदेश-पत्र की फ़ाइल (PDF/फोटो) — Tasks/<user> फ़ोल्डर में; लौटाता है link (फिर saveTask में Drive_Link)
+function uploadTaskFile(payload) {
+  try {
+    payload = payload || {};
+    if (!payload.base64 && !payload.pendingFile) return { success: false, msg: 'फाइल ज़रूरी है' };
+    var folder = getOrCreateFolder_(getOrCreateFolder_(getRMSFolder_(), 'Tasks'), _owner_() || 'unknown');
+    var blob = Utilities.newBlob(Utilities.base64Decode(payload.base64 || ''), payload.mimeType || 'application/octet-stream', payload.fileName || 'file');
+    var file = folder.createFile(blob);
+    try { file.setSharing(SBDrive.Access.ANYONE_WITH_LINK, SBDrive.Permission.VIEW); } catch (e) {}
+    return { success: true, url: file.getUrl(), fileName: payload.fileName || '' };
   } catch (e) { return { success: false, msg: String(e.message || e) }; }
 }
 

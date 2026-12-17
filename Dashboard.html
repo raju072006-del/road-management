@@ -117,6 +117,24 @@ button, input, select, textarea { font-family: inherit; }
 .ps-prev canvas { max-width:100%; max-height:calc(94vh - 110px); object-fit:contain; box-shadow:0 4px 20px rgba(0,0,0,.4); }
 .ps-msg { position:absolute; color:#ddd; font-size:14px; font-family:var(--font-hi); }
 .ps-form { width:330px; flex-shrink:0; padding:16px 18px; overflow-y:auto; font-family:var(--font-hi); border-left:1px solid var(--border); }
+.tk-chip { border:1px solid var(--border2); background:#fff; border-radius:999px; padding:6px 13px; font:inherit; font-size:12.5px; font-weight:600; color:var(--text2); cursor:pointer; }
+.tk-chip.on { background:var(--navy); color:#fff; border-color:var(--navy); }
+.tk-card { background:#fff; border:1px solid var(--border); border-left:5px solid #1d4ed8; border-radius:10px; padding:12px 16px; margin-bottom:10px; box-shadow:0 2px 8px rgba(0,0,0,.04); }
+.tk-card.done { opacity:.7; } .tk-card.done .tk-title { text-decoration:line-through; }
+.tk-top { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:6px; }
+.tk-b { font-size:11px; font-weight:700; padding:2px 9px; border-radius:999px; }
+.tk-title { font-size:14.5px; font-weight:700; color:var(--text); line-height:1.4; }
+.tk-meta { font-size:12px; color:var(--text3); margin-top:4px; }
+.tk-rm { font-size:12.5px; color:var(--text2); margin-top:6px; }
+.tk-act { display:flex; gap:6px; flex-wrap:wrap; margin-top:10px; justify-content:flex-end; }
+.tk-act a.btn-sm { text-decoration:none; }
+.tk-seg { display:flex; gap:8px; flex-wrap:wrap; }
+.tk-seg button { flex:1; min-width:140px; border:1.5px solid var(--border2); background:#fff; border-radius:10px; padding:9px 12px; font:inherit; font-size:13px; cursor:pointer; text-align:left; color:var(--text); }
+.tk-seg button small { display:block; font-size:11px; color:var(--text3); margin-top:2px; }
+.tk-seg button.on { border-color:var(--navy); background:#eef2ff; }
+.tk-seg.pri button { min-width:0; text-align:center; font-weight:600; }
+.tk-seg.pri button[data-v="1"].on { background:#dc2626; border-color:#dc2626; color:#fff; }
+.tk-seg.pri button[data-v="2"].on { background:#f59e0b; border-color:#f59e0b; color:#111; }
 .pg-tabs { display:flex; gap:6px; margin-bottom:14px; border-bottom:2px solid var(--border); }
 .pg-tabs button { border:0; background:none; padding:9px 16px; font:inherit; font-size:13px; font-weight:600; color:var(--text2); cursor:pointer; border-bottom:3px solid transparent; margin-bottom:-2px; }
 .pg-tabs button.on { color:var(--navy); border-bottom-color:var(--navy); }
@@ -1568,6 +1586,10 @@ tr.sec-row-new  td { background: #effcf6; }
     <div class="panel-link" onclick="openPaymentOverlay()">
       <span class="panel-icon">💳</span> परियोजना भुगतान
     </div>
+    <div class="panel-link" onclick="showPage('tasks',null,this)">
+      <span class="panel-icon">📌</span> आदेश / कार्य
+      <span class="panel-badge" id="pl-tasks">—</span>
+    </div>
   </div>
   <div class="panel-divider"></div>
   <div class="panel-section">
@@ -3005,6 +3027,31 @@ tr.sec-row-new  td { background: #effcf6; }
      फोटो पर कुछ छपा नहीं होता — तारीख-समय/GPS 4_Documents.Photo_Meta (टैग) में रहते हैं।
      यहाँ मूल टैग भरा मिलता है; चाहें तो बदलें, फिर मुहर लगी कॉपी डाउनलोड करें। -->
 <!-- सड़क सर्वे (मोबाइल ऐप से) — विवरण -->
+<div class="modal-overlay" id="task-modal" style="z-index:575;" onclick="if(event.target===this)closeModal('task-modal')">
+  <div class="modal" style="max-width:620px;">
+    <div class="modal-header"><h2 class="modal-title" id="tk-m-title">📌 नया आदेश / कार्य</h2><button class="modal-close" onclick="closeModal('task-modal')">✕</button></div>
+    <div style="padding:18px 22px;max-height:72vh;overflow:auto;">
+      <label style="display:block;font-size:12px;font-weight:600;color:var(--text2);margin-bottom:5px;">यह क्या है?</label>
+      <div class="tk-seg" id="tk-kind"><button type="button" data-v="task" onclick="_tk.kind='task';tkPaintForm()">🔥 <b>कार्य</b><small>करना है — पूर्ण होने तक खुला</small></button><button type="button" data-v="circular" onclick="_tk.kind='circular';tkPaintForm()">📜 <b>परिपत्र / स्थायी आदेश</b><small>सिर्फ़ रखना — जैसे "टेस्ट रिपोर्ट लगाया करें"</small></button></div>
+      <label style="display:block;font-size:12px;font-weight:600;color:var(--text2);margin-bottom:5px;margin-top:14px;">आदेश / विषय <span style="color:red">*</span></label>
+      <textarea id="tk-f-ti" rows="3" style="width:100%;padding:9px 12px;border:1px solid var(--border);border-radius:7px;font-size:13px;font-family:inherit;box-sizing:border-box;resize:vertical;" placeholder="जैसे: मार्ग का निरीक्षण कर आख्या 3 दिन में प्रस्तुत करें"></textarea>
+      <div id="tk-task-only">
+        <label style="display:block;font-size:12px;font-weight:600;color:var(--text2);margin-bottom:5px;margin-top:14px;">प्राथमिकता</label>
+        <div class="tk-seg pri" id="tk-pri"><button type="button" data-v="1" onclick="_tk.pri='1';tkPaintForm()">अति आवश्यक</button><button type="button" data-v="2" onclick="_tk.pri='2';tkPaintForm()">आवश्यक</button><button type="button" data-v="3" onclick="_tk.pri='3';tkPaintForm()">सामान्य</button><button type="button" data-v="4" onclick="_tk.pri='4';tkPaintForm()">कम</button></div>
+        <label style="display:block;font-size:12px;font-weight:600;color:var(--text2);margin-bottom:5px;margin-top:14px;">अंतिम तिथि (वैकल्पिक)</label><input type="date" id="tk-f-due" style="width:100%;padding:9px 12px;border:1px solid var(--border);border-radius:7px;font-size:13px;font-family:inherit;box-sizing:border-box;">
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px;">
+        <div><label style="display:block;font-size:12px;font-weight:600;color:var(--text2);margin-bottom:5px;">किसने दिया</label><input id="tk-f-by" list="tk-iss" style="width:100%;padding:9px 12px;border:1px solid var(--border);border-radius:7px;font-size:13px;font-family:inherit;box-sizing:border-box;" placeholder="जैसे: अधीक्षण अभियंता"><datalist id="tk-iss"></datalist></div>
+        <div><label style="display:block;font-size:12px;font-weight:600;color:var(--text2);margin-bottom:5px;">परियोजना (वैकल्पिक)</label><select id="tk-f-proj" style="width:100%;padding:9px 12px;border:1px solid var(--border);border-radius:7px;font-size:13px;font-family:inherit;box-sizing:border-box;"></select></div>
+        <div><label style="display:block;font-size:12px;font-weight:600;color:var(--text2);margin-bottom:5px;">पत्रांक</label><input id="tk-f-no" style="width:100%;padding:9px 12px;border:1px solid var(--border);border-radius:7px;font-size:13px;font-family:inherit;box-sizing:border-box;" placeholder="245/2026"></div>
+        <div><label style="display:block;font-size:12px;font-weight:600;color:var(--text2);margin-bottom:5px;">पत्र दिनांक</label><input type="date" id="tk-f-dt" style="width:100%;padding:9px 12px;border:1px solid var(--border);border-radius:7px;font-size:13px;font-family:inherit;box-sizing:border-box;"></div>
+      </div>
+      <label style="display:block;font-size:12px;font-weight:600;color:var(--text2);margin-bottom:5px;margin-top:14px;">टिप्पणी</label><textarea id="tk-f-rm" rows="2" style="width:100%;padding:9px 12px;border:1px solid var(--border);border-radius:7px;font-size:13px;font-family:inherit;box-sizing:border-box;resize:vertical;"></textarea>
+      <label style="display:block;font-size:12px;font-weight:600;color:var(--text2);margin-bottom:5px;margin-top:14px;">आदेश-पत्र की प्रति (PDF / फोटो)</label><input type="file" id="tk-f-file" accept=".pdf,.jpg,.jpeg,.png,.doc,.docx" style="width:100%;padding:9px 12px;border:1px solid var(--border);border-radius:7px;font-size:13px;font-family:inherit;box-sizing:border-box;"><div id="tk-f-cur" style="font-size:11.5px;color:var(--text3);margin-top:4px;"></div>
+      <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:18px;"><button class="btn-sm" onclick="closeModal('task-modal')">रद्द</button><button class="btn-primary" id="tk-save" onclick="saveTaskForm()">💾 सहेजें</button></div>
+    </div>
+  </div>
+</div>
 <div class="modal-overlay" id="survey-modal" style="z-index:310;" onclick="if(event.target===this)closeModal('survey-modal')">
   <div class="modal" style="max-width:1100px;width:96vw;">
     <div class="modal-header">
@@ -3074,6 +3121,22 @@ tr.sec-row-new  td { background: #effcf6; }
 </div>
 
 <!-- ══ LETTERS ══ -->
+<div class="page" id="page-tasks">
+  <div class="page-hdr">
+    <div class="page-hdr-left">
+      <div class="page-title">📌 आदेश / कार्य</div>
+      <div class="page-sub">कार्यालय आदेश, परिपत्र व काम — काम वाले आदेश पूर्ण होने तक प्राथमिकता-क्रम में खुले रहते हैं</div>
+      <div class="page-hdr-title-line"></div>
+    </div>
+    <div class="page-hdr-right"><button class="btn-primary" onclick="openTaskModal()">+ नया आदेश / कार्य</button></div>
+  </div>
+  <div class="filter-bar" style="flex-wrap:wrap;gap:8px;">
+    <div id="tk-chips" style="display:flex;gap:6px;flex-wrap:wrap;"></div>
+    <input class="f-input" type="search" placeholder="🔍 विषय, अधिकारी, पत्रांक…" oninput="_tk.q=this.value;renderTasks()" style="margin-left:auto;">
+  </div>
+  <div id="tasks-list"></div>
+</div>
+
 <div class="page" id="page-letters">
   <div class="page-hdr">
     <div class="page-hdr-left">
@@ -5392,7 +5455,7 @@ function showPage(name, navEl, panelEl) {
   document.getElementById('page-'+name).classList.add('active');
   if(navEl){ document.querySelectorAll('.nav-link').forEach(function(n){n.classList.remove('active');}); navEl.classList.add('active'); }
   if(panelEl){ document.querySelectorAll('.panel-link').forEach(function(n){n.classList.remove('active');}); panelEl.classList.add('active'); }
-  var fns={dashboard:renderDash,roads:renderRoads,projects:renderProj,documents:renderDocs,letters:renderLtrs,officers:renderOfcPage,finance:renderFin,annualplan:renderPlan,dumproads:renderDumpRoads,settings:renderSettings,cleanup:renderCleanup};
+  var fns={dashboard:renderDash,roads:renderRoads,projects:renderProj,documents:renderDocs,letters:renderLtrs,officers:renderOfcPage,finance:renderFin,annualplan:renderPlan,dumproads:renderDumpRoads,settings:renderSettings,cleanup:renderCleanup,tasks:renderTasks};
   if(fns[name]) fns[name]();
   try { localStorage.setItem('rms_page', name); } catch(e){}
 }
@@ -5896,7 +5959,8 @@ function loadData() {
           D.bills       = secondary.bills       || [];
           D.surveys     = secondary.surveys     || [];
           D.surveyPts   = secondary.surveyPts   || [];
-          svUpdateCounts();
+          D.tasks       = secondary.tasks       || [];
+          svUpdateCounts(); tkUpdateBadge();
           D.masters      = secondary.masters      || [];
           D.desigList    = D.masters.filter(function(m){return m.Type==='DESIG';}).map(function(m){return m.Value;});
           if (!D.desigList.length) D.desigList = ['मुख्य अभियंता','अधीक्षण अभियंता','अधिशासी अभियंता','सहायक अभियंता','अवर अभियंता','साइट सूपरवाइजर'];
@@ -10925,6 +10989,128 @@ function svDelete() {
   });
 }
 
+// ══ आदेश / कार्य (Office Orders · Circulars · Tasks) ══════════════════════
+// कार्य = करना है (पूर्ण होने तक खुला, प्राथमिकता-वार) · परिपत्र = स्थायी आदेश, सिर्फ़ रखना
+var TK_PRI_W = { '1': ['अति आवश्यक', '#dc2626', '#fee2e2'], '2': ['आवश्यक', '#b45309', '#fef3c7'], '3': ['सामान्य', '#1d4ed8', '#dbeafe'], '4': ['कम', '#6b7280', '#f3f4f6'] };
+var _tk = { f: 'open', q: '', edit: null, pri: '3', kind: 'task' };
+function _tkIsTask(t) { return String(t.Kind || '') !== 'circular'; }
+function _tkOpen(t) { return _tkIsTask(t) && String(t.Status || '') !== 'Done'; }
+function _tkToday() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+function _tkDmy(s) { s = String(s || ''); var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s); return m ? m[3] + '/' + m[2] + '/' + m[1] : s; }
+function tkUpdateBadge() {
+  var n = (D.tasks || []).filter(_tkOpen).length, el = document.getElementById('pl-tasks');
+  if (el) el.textContent = n || '—';
+}
+function renderTasks() {
+  var all = D.tasks || [], box = document.getElementById('tasks-list'); if (!box) return;
+  tkUpdateBadge();
+  var cnt = { open: all.filter(_tkOpen).length, circ: all.filter(function (t) { return !_tkIsTask(t); }).length, done: all.filter(function (t) { return _tkIsTask(t) && t.Status === 'Done'; }).length, all: all.length };
+  document.getElementById('tk-chips').innerHTML = [['open', '🔥 खुले कार्य'], ['circ', '📜 परिपत्र / स्थायी आदेश'], ['done', '✅ पूर्ण'], ['all', 'सभी']].map(function (c) {
+    return '<button class="tk-chip' + (_tk.f === c[0] ? ' on' : '') + '" onclick="_tk.f=\'' + c[0] + '\';renderTasks()">' + c[1] + ' <b>' + cnt[c[0]] + '</b></button>';
+  }).join('');
+  var q = _tk.q.toLowerCase();
+  var l = all.filter(function (t) {
+    if (_tk.f === 'open' && !_tkOpen(t)) return false;
+    if (_tk.f === 'circ' && _tkIsTask(t)) return false;
+    if (_tk.f === 'done' && !(_tkIsTask(t) && t.Status === 'Done')) return false;
+    return !q || [t.Title, t.Issued_By, t.Letter_No, t.Remarks].join(' ').toLowerCase().indexOf(q) >= 0;
+  });
+  if (_tk.f === 'open') l.sort(function (a, b) {
+    var pa = +a.Priority || 3, pb = +b.Priority || 3; if (pa !== pb) return pa - pb;
+    var da = a.Due_Date || '9999', db = b.Due_Date || '9999'; if (da !== db) return da < db ? -1 : 1;
+    return String(b.Created_At || '').localeCompare(String(a.Created_At || ''));
+  });
+  else l.sort(function (a, b) { return String(b.Letter_Date || b.Created_At || '').localeCompare(String(a.Letter_Date || a.Created_At || '')); });
+  if (!l.length) { box.innerHTML = '<div style="text-align:center;padding:60px 20px;color:var(--text3);"><div style="font-size:48px;margin-bottom:10px;">📌</div>' + (_tk.f === 'open' ? 'कोई खुला कार्य नहीं — "+ नया आदेश / कार्य" से जोड़ें' : 'कुछ नहीं मिला') + '</div>'; return; }
+  var today = _tkToday();
+  box.innerHTML = l.map(function (t) {
+    var task = _tkIsTask(t), done = t.Status === 'Done', pr = TK_PRI_W[String(t.Priority || '3')] || TK_PRI_W['3'];
+    var over = task && !done && t.Due_Date && t.Due_Date < today, id = String(t.Task_ID).replace(/'/g, "\\'");
+    var prj = t.Project_ID ? (D.projects || []).find(function (p) { return p.Project_ID === t.Project_ID; }) : null;
+    var lnk = String(t.Drive_Link || '');
+    return '<div class="tk-card' + (done ? ' done' : '') + '" style="border-left-color:' + (task ? (done ? '#16a34a' : pr[1]) : '#94a3b8') + ';">' +
+      '<div class="tk-top">' + (task ? (done ? '<span class="tk-b" style="background:#dcfce7;color:#166534;">✅ पूर्ण ' + _tkDmy(t.Done_Date) + '</span>' : '<span class="tk-b" style="background:' + pr[2] + ';color:' + pr[1] + ';">' + pr[0] + '</span>') : '<span class="tk-b" style="background:#f1f5f9;color:#475569;">📜 परिपत्र / स्थायी आदेश</span>') +
+      (over ? '<span class="tk-b" style="background:#dc2626;color:#fff;">⏰ अंतिम तिथि ' + _tkDmy(t.Due_Date) + ' बीत गई</span>' : (task && !done && t.Due_Date ? '<span class="tk-b" style="background:#fff7ed;color:#9a3412;">⏳ ' + _tkDmy(t.Due_Date) + ' तक</span>' : '')) + '</div>' +
+      '<div class="tk-title">' + svEsc(t.Title || '') + '</div>' +
+      '<div class="tk-meta">' + [t.Issued_By ? '👤 ' + svEsc(t.Issued_By) : '', t.Letter_No ? 'पत्रांक ' + svEsc(t.Letter_No) : '', t.Letter_Date ? '📅 ' + _tkDmy(t.Letter_Date) : '', prj ? '🏗️ ' + svEsc(pname(prj)) : ''].filter(Boolean).join(' &nbsp;·&nbsp; ') + '</div>' +
+      (t.Remarks ? '<div class="tk-rm">📝 ' + svEsc(t.Remarks) + '</div>' : '') + (done && t.Done_Note ? '<div class="tk-rm" style="color:#166534;">✔ ' + svEsc(t.Done_Note) + '</div>' : '') +
+      '<div class="tk-act">' + (lnk ? '<a class="btn-sm" href="' + svEsc(lnk) + '" target="_blank">📄 पत्र देखें</a>' : '') +
+      (task ? (done ? '<button class="btn-sm" onclick="tkStatus(\'' + id + '\',\'Open\')">↩ फिर खोलें</button>' : '<button class="btn-sm" style="background:#16a34a;color:#fff;border-color:#16a34a;" onclick="tkStatus(\'' + id + '\',\'Done\')">✓ पूर्ण करें</button>') : '') +
+      '<button class="btn-sm" onclick="openTaskModal(\'' + id + '\')">✏ बदलें</button><button class="btn-sm" style="color:#dc2626;" onclick="tkDelete(\'' + id + '\')">🗑</button></div></div>';
+  }).join('');
+}
+function openTaskModal(id) {
+  var t = id ? (D.tasks || []).find(function (x) { return x.Task_ID === id; }) : null;
+  _tk.edit = t ? t.Task_ID : null; _tk.kind = t ? (_tkIsTask(t) ? 'task' : 'circular') : 'task'; _tk.pri = t ? String(t.Priority || '3') : '3';
+  document.getElementById('tk-m-title').textContent = t ? '✏ आदेश बदलें' : '📌 नया आदेश / कार्य';
+  var g = function (k) { return t ? (t[k] || '') : ''; };
+  document.getElementById('tk-f-ti').value = g('Title');
+  document.getElementById('tk-f-by').value = g('Issued_By');
+  document.getElementById('tk-f-no').value = g('Letter_No');
+  document.getElementById('tk-f-dt').value = g('Letter_Date');
+  document.getElementById('tk-f-due').value = g('Due_Date');
+  document.getElementById('tk-f-rm').value = g('Remarks');
+  document.getElementById('tk-f-file').value = '';
+  document.getElementById('tk-f-cur').textContent = t && t.File_Name ? 'वर्तमान: ' + t.File_Name : '';
+  var ps = document.getElementById('tk-f-proj');
+  ps.innerHTML = '<option value="">— कोई नहीं —</option>' + (D.projects || []).filter(function (p) { return p.Status !== 'Dumped'; }).map(function (p) { return '<option value="' + svEsc(p.Project_ID) + '">' + svEsc(pname(p)) + '</option>'; }).join('');
+  ps.value = g('Project_ID');
+  var dl = document.getElementById('tk-iss'), seen = {};
+  dl.innerHTML = (D.tasks || []).map(function (x) { return x.Issued_By; }).filter(function (v) { if (!v || seen[v]) return false; seen[v] = 1; return true; }).map(function (v) { return '<option value="' + svEsc(v) + '">'; }).join('');
+  tkPaintForm();
+  document.getElementById('task-modal').classList.add('open');
+}
+function tkPaintForm() {
+  document.querySelectorAll('#tk-kind button').forEach(function (b) { b.classList.toggle('on', b.dataset.v === _tk.kind); });
+  document.querySelectorAll('#tk-pri button').forEach(function (b) { b.classList.toggle('on', b.dataset.v === _tk.pri); });
+  document.getElementById('tk-task-only').style.display = _tk.kind === 'task' ? '' : 'none';
+}
+function saveTaskForm() {
+  var title = document.getElementById('tk-f-ti').value.trim();
+  if (!title) { showToast('⚠️ आदेश / विषय लिखें'); return; }
+  var btn = document.getElementById('tk-save'); btn.disabled = true; btn.textContent = 'सहेज रहे हैं…';
+  var data = { Kind: _tk.kind, Title: title, Priority: _tk.kind === 'task' ? _tk.pri : '', Due_Date: _tk.kind === 'task' ? document.getElementById('tk-f-due').value : '',
+    Issued_By: document.getElementById('tk-f-by').value.trim(), Letter_No: document.getElementById('tk-f-no').value.trim(), Letter_Date: document.getElementById('tk-f-dt').value,
+    Project_ID: document.getElementById('tk-f-proj').value, Remarks: document.getElementById('tk-f-rm').value.trim() };
+  if (_tk.edit) data.Task_ID = _tk.edit;
+  var f = document.getElementById('tk-f-file').files[0];
+  function done(msg) { btn.disabled = false; btn.textContent = '💾 सहेजें'; if (msg) showToast(msg); }
+  function save() {
+    google.script.run.withSuccessHandler(function (r) {
+      if (!r || !r.success) { done('❌ ' + ((r && r.msg) || 'सहेजा नहीं जा सका')); return; }
+      google.script.run.withSuccessHandler(function (sec) { if (sec && sec.tasks) D.tasks = sec.tasks; done('✅ सहेजा गया'); closeModal('task-modal'); renderTasks(); }).withFailureHandler(function () { done(); }).getSecondaryData();
+    }).withFailureHandler(function (e) { done('❌ ' + (e.message || e)); }).saveTask(data);
+  }
+  if (!f) { save(); return; }
+  if (f.size > 5.5 * 1024 * 1024) { done('⚠️ फ़ाइल 5.5 MB से छोटी रखें'); return; }
+  var rd = new FileReader();
+  rd.onload = function () {
+    var b64 = String(rd.result).split(',')[1] || '';
+    google.script.run.withSuccessHandler(function (r) {
+      if (!r || !r.success) { done('❌ ' + ((r && r.msg) || 'फ़ाइल नहीं जुड़ी')); return; }
+      data.Drive_Link = r.url; data.File_Name = f.name; save();
+    }).withFailureHandler(function (e) { done('❌ ' + (e.message || e)); }).uploadTaskFile({ base64: b64, fileName: f.name, mimeType: f.type || 'application/octet-stream' });
+  };
+  rd.readAsDataURL(f);
+}
+function tkStatus(id, st) {
+  var note = '';
+  if (st === 'Done') { note = prompt('क्या किया? (वैकल्पिक) — जैसे: रिपोर्ट पत्रांक 310 द्वारा भेजी', ''); if (note === null) return; }
+  google.script.run.withSuccessHandler(function () {
+    var t = (D.tasks || []).find(function (x) { return x.Task_ID === id; });
+    if (t) { t.Status = st; t.Done_Date = st === 'Done' ? _tkToday() : ''; t.Done_Note = st === 'Done' ? note : ''; }
+    showToast(st === 'Done' ? '✅ कार्य पूर्ण' : '↩ कार्य फिर खुला'); renderTasks();
+  }).withFailureHandler(function (e) { showToast('❌ ' + (e.message || e)); }).setTaskStatus(id, st, note);
+}
+function tkDelete(id) {
+  var t = (D.tasks || []).find(function (x) { return x.Task_ID === id; }); if (!t) return;
+  appAsk({ title: 'आदेश हटाएँ?', msg: '"' + String(t.Title || '').slice(0, 80) + '" हमेशा के लिए हट जाएगा।', kind: 'danger', okText: 'हाँ, हटाएँ' }).then(function (ok) {
+    if (!ok) return;
+    google.script.run.withSuccessHandler(function () { D.tasks = (D.tasks || []).filter(function (x) { return x.Task_ID !== id; }); showToast('🗑 हटाया गया'); renderTasks(); })
+      .withFailureHandler(function (e) { showToast('❌ ' + (e.message || e)); }).deleteTask(id);
+  });
+}
+
 // ── मोबाइल ऐप (या दूसरे user) से आए बदलाव अपने-आप दिखें ──
 // हर 30 सेकंड (और टैब पर लौटने पर) सर्वर का "आख़िरी बदलाव-समय" देखते हैं; बदला हो तो फोटो/दस्तावेज़/सर्वे आदि चुपचाप ताज़ा
 var _live = { stamp: '', busy: false };
@@ -10946,7 +11132,8 @@ function liveRefresh() {
     google.script.run.withSuccessHandler(function (sec) {
       _live.busy = false;
       if (!sec) return;
-      ['sections', 'projRoads', 'docs', 'finance', 'plan', 'bills', 'surveys', 'surveyPts'].forEach(function (k) { if (sec[k]) D[k] = sec[k]; });
+      ['sections', 'projRoads', 'docs', 'finance', 'plan', 'bills', 'surveys', 'surveyPts', 'tasks'].forEach(function (k) { if (sec[k]) D[k] = sec[k]; });
+      try { tkUpdateBadge(); if (document.getElementById('page-tasks').classList.contains('active')) renderTasks(); } catch (e) {}
       if (sec.convs) D.convs = sec.convs.map(function (c) { if (!c.Conv_Status) c.Conv_Status = 'Open'; return c; });
       try { svUpdateCounts(); } catch (e) {}
       // खुली परियोजना: गिनती + फोटो/दस्तावेज़/सर्वे वाला हिस्सा ताज़ा (फ़ॉर्म वाले हिस्से नहीं छेड़ते)
@@ -10972,7 +11159,7 @@ var _pgS = {}, _pg = null, _pgFiles = 0;
 function pgUse(box) { _pg = _pgS[box] || _pg; return _pg; }
 function _pgEl(id, P) { P = P || _pg; var b = P && document.getElementById(P.box); return b ? b.querySelector('#' + id) : null; }
 function _pgH(P) { return 'pgUse(\'' + (P || _pg).box + '\');'; }
-function _pgIsImg(d) { return /\.(jpe?g|png|webp)$/i.test(String(d.File_Name || '')) || /\.(jpe?g|png|webp)(\?|$)/i.test(String(d.Drive_Link || '')); }
+function _pgIsImg(d) { if (/"doc"\s*:\s*1/.test(String(d.Photo_Meta || ''))) return false; return /\.(jpe?g|png|webp)$/i.test(String(d.File_Name || '')) || /\.(jpe?g|png|webp)(\?|$)/i.test(String(d.Drive_Link || '')); }
 function _pgLink(d) { return String(d.Drive_Link || d['Google_Drive\nLink'] || ''); }
 // परियोजना: Site Photographs (Cat 7) या बिना श्रेणी वाली फोटो
 function pgDocsFor(pid) { return (D.docs || []).filter(function (d) { var c = String(d.Category_No || d['Cat\nNo.'] || ''); return String(d.Project_ID || '').trim() === pid && _pgLink(d) && _pgIsImg(d) && (c === '7' || !c); }); }
@@ -11239,7 +11426,7 @@ function openFileViewer(viewUrl, fileName) {
   // 4_Documents की फोटो → फोटो viewer (मुहर के साथ डाउनलोड); बाकी सब नए टैब में
   var doc = _psFindDoc(viewUrl);
   var fn = fileName || (doc && doc.File_Name) || '';
-  if (doc && /\.(jpe?g|png|webp)$/i.test(fn)) { openPhotoStamp(doc, viewUrl); return; }
+  if (doc && /\.(jpe?g|png|webp)$/i.test(fn) && _psIsPhoto(doc)) { openPhotoStamp(doc, viewUrl); return; }
   window.open(viewUrl, '_blank');
 }
 
@@ -11247,6 +11434,13 @@ function openFileViewer(viewUrl, fileName) {
 // फोटो पर कुछ छपा नहीं होता। मोबाइल ऐप हर फोटो के साथ टैग सहेजता है:
 // { t:'YYYY-MM-DDTHH:mm:ss' (स्थानीय समय), tz, ts:'exif|camera|file', lat, lng, acc, gs }
 var _ps = { doc: null, img: null, tag: null, origDate: '', origTime: '', timer: null };
+// मुहर/GPS सिर्फ़ फोटो पर: "दस्तावेज़" के रूप में जोड़ा चित्र, या आकलन/बॉन्ड आदि श्रेणी का स्कैन — फोटो नहीं
+function _psIsPhoto(d) {
+  if (/"doc"\s*:\s*1/.test(String(d.Photo_Meta || ''))) return false;
+  if (_psTag(d)) return true;
+  var c = String(d.Category_No || d['Cat\nNo.'] || '').trim();
+  return !c || c === '7';
+}
 function _psFindDoc(url) {
   var u = String(url || '');
   return (D.docs || []).filter(function (d) { return String(d.Drive_Link || d['Google_Drive\nLink'] || '') === u; })[0] || null;
@@ -11891,7 +12085,7 @@ function renderRoadDocsTab(rid) {
             var fn2 = d.File_Name || d.Doc_ID || '—';
             var sd  = d.Sub_Type ? ' <span style="color:var(--text3);">('+d.Sub_Type+')</span>' : '';
             html += '<div style="display:flex;align-items:center;gap:8px;padding:4px 0;border-bottom:1px solid var(--bg2);font-size:11px;">'
-              +'<span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="'+fn2+'">📄 '+fn2+sd+'</span>'
+              +'<span style="flex:1;min-width:0;"><span style="display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="'+fn2+'">📄 '+fn2+sd+'</span>'+(d.Doc_Note?'<span style="display:block;font-size:10.5px;color:var(--text2);margin-top:1px;">📝 '+svEsc(d.Doc_Note)+'</span>':'')+'</span>'
               +'<div style="display:flex;gap:4px;flex-shrink:0;">'
               +(lnk?'<button onclick="openFileViewer(\''+lnk.replace(/'/g,"\\'")+'\',\'\')" style="font-size:9px;padding:2px 6px;background:var(--navy);color:#fff;border:none;border-radius:3px;cursor:pointer;">👁</button>':'')
               +'<span style="font-size:10px;color:var(--text3);white-space:nowrap;">'+(d.Upload_Date||'')+'</span>'
@@ -11950,7 +12144,7 @@ function renderRoadDocsTab(rid) {
         var lnk = d.Drive_Link || d['Drive_Link\n(Scan)'] || '';
         var fn3 = d.File_Name || d.Doc_ID || '—';
         html += '<div style="display:flex;align-items:center;gap:8px;padding:4px 0;border-bottom:1px solid var(--bg2);font-size:11px;">'
-          +'<span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="'+fn3+'">📄 '+fn3+'</span>'
+          +'<span style="flex:1;min-width:0;"><span style="display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="'+fn3+'">📄 '+fn3+'</span>'+(d.Doc_Note?'<span style="display:block;font-size:10.5px;color:var(--text2);margin-top:1px;">📝 '+svEsc(d.Doc_Note)+'</span>':'')+'</span>'
           +'<div style="display:flex;gap:4px;flex-shrink:0;">'
           +(lnk?'<button onclick="openFileViewer(\''+lnk.replace(/'/g,"\\'")+'\',\'\')" style="font-size:9px;padding:2px 6px;background:var(--navy);color:#fff;border:none;border-radius:3px;cursor:pointer;">👁</button>':'')
           +'<span style="font-size:10px;color:var(--text3);white-space:nowrap;">'+(d.Upload_Date||'')+'</span>'
@@ -13055,6 +13249,7 @@ function renderPdpDocCat(pid, cat) {
     cardHtml += '<div style="font-size:13px;font-weight:700;color:var(--navy2);line-height:1.3;">'+(d.Sub_Type||'—')+'</div>';
     cardHtml += '<div style="font-size:11px;color:var(--text3);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" title="'+(d.File_Name||'')+'">'+(d.File_Name||'—')+'</div>';
     cardHtml += '<div style="font-size:10px;color:var(--text3);margin-top:2px;">'+(d.Upload_Date||'')+'</div>';
+    if (d.Doc_Note) cardHtml += '<div style="font-size:11px;color:var(--text2);margin-top:4px;line-height:1.35;">📝 '+svEsc(d.Doc_Note)+'</div>';
     cardHtml += '</div></div>';
     cardHtml += '<div style="display:flex;gap:6px;padding-top:4px;border-top:1px solid var(--border);">';
     if (lnk) {

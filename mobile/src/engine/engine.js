@@ -807,6 +807,8 @@ function snapshot() {
     plan: s.plan, bills: s.bills, workTypes: s.workTypes, roadTypes: s.roadTypes,
     surfaces: s.surfaces, docCats: s.docCats,
     surveys: s.surveys || [], surveyPts: s.surveyPts || [],
+    ofc: s.ofc || { departments: [], officers: [], roadLinks: [] },
+    tasks: s.tasks || [], personal: (function () { try { return getPersonalDocs() || []; } catch (e) { return []; } })(),
     me: { user: ENG.meta.user, name: ENG.meta.name, role: ENG.meta.role }
   };
 }
@@ -818,8 +820,12 @@ var ALLOWED = {
   addRoadToProject: 1, updateProjectRoad: 1, deleteProjectRoad: 1,
   updateDocumentMeta: 1, mobDeleteDoc: 1,
   saveSurvey: 1, deleteSurvey: 1, saveSurveyPoint: 1, deleteSurveyPoint: 1,
-  setPhotoAddress: 1
+  setPhotoAddress: 1,
+  saveTask: 1, setTaskStatus: 1, deleteTask: 1, addAllotment: 1, deletePersonalDoc: 1,
+  addOfficerOFC: 1, ofcSaveRecord: 1, ofcLinkRoadOfficer: 1, ofcUnlinkRoadOfficer: 1
 };
+/* फ़ाइल के साथ चलने वाले functions (फ़ाइल पहले फ़ोन में, फिर सिंक) */
+var UPLOAD_FN = { uploadFileToDrive: 1, uploadPersonalDoc: 1, uploadTaskFile: 1 };
 
 function callCode(fn, args) {
   if (!ALLOWED[fn]) throw new Error('अनुमति नहीं: ' + fn);
@@ -943,7 +949,8 @@ var handlers = {
     self.__PENDING = { tmpId: tmp, size: size, name: a.meta.fileName, mime: a.meta.mimeType };
     var res;
     try {
-      res = uploadFileToDrive(Object.assign({}, a.meta, { base64: '' }));
+      var ufn = a.fn && UPLOAD_FN[a.fn] ? a.fn : 'uploadFileToDrive';
+      res = self[ufn](Object.assign({}, a.meta, { base64: '', pendingFile: true }));
     } finally { self.__PENDING = null; }
     if (!res || !res.success) { await IDB.del('files', tmp); delete ENG.files[tmp]; throw new Error((res && res.msg) || 'सहेजा नहीं जा सका'); }
     if (ENG.files[tmp]) ENG.files[tmp].size = size;
@@ -952,6 +959,22 @@ var handlers = {
     emitStatus();
     scheduleSync(800);
     return res;
+  },
+
+  /* परियोजना के भुगतान (भुगतान प्रबंधन की स्प्रेडशीट — परियोजना के नाम से) — सिर्फ़ internet से पढ़ना */
+  payments: async function (a) {
+    var name = String((a && a.name) || '').trim();
+    if (!name) return { found: false, payments: [] };
+    var list = (await api('listSS', {})) || [];
+    var m = list.filter(function (x) { return x && x.id !== 'main' && String(x.name || '').trim() === name; })[0];
+    if (!m) return { found: false, payments: [] };
+    var all = (await api('loadAll', { ss: m.id }, { timeout: 60000 })) || {};
+    var rows = all.Payments || [];
+    if (!rows.length) return { found: true, payments: [] };
+    var H = (rows[0] || []).map(function (h) { return String(h).trim(); });
+    var out = rows.slice(1).map(function (r) { var o = {}; H.forEach(function (k, i) { if (k) o[k] = r[i]; }); return o; })
+      .filter(function (o) { return Object.keys(o).some(function (k) { return o[k] !== '' && o[k] != null; }); });
+    return { found: true, payments: out, at: Date.now() };
   },
 
   pendingBlob: async function (a) {

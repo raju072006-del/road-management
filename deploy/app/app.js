@@ -2560,6 +2560,20 @@
     var X = App.X, r = X && X.road[S(s.Road_ID)], p = X && X.proj[S(s.Project_ID)];
     return S(s.New_Road_Name) || (r && S(r.Road_Name)) || (p && pname(p)) || S(s.Survey_ID);
   }
+  /* बिना नाम का सर्वे → तारीख-समय से नाम; बाद में असली नाम लिखा जा सकता है */
+  function svAutoName(d) {
+    var h = d.getHours();
+    return 'सर्वे ' + pad2(d.getDate()) + '-' + pad2(d.getMonth() + 1) + '-' + d.getFullYear() + ', ' + pad2(h % 12 || 12) + ':' + pad2(d.getMinutes()) + (h < 12 ? ' AM' : ' PM');
+  }
+  function svIsAuto(s) { return !!s && !S(s.Title) && /^सर्वे \d\d-\d\d-\d{4}, \d\d:\d\d [AP]M$/.test(S(s.New_Road_Name)); }
+  /* एक टैप में: सड़क/परियोजना/नाम चुने बिना सर्वे शुरू (नई सड़क के प्रस्ताव में रहेगा) */
+  function svQuick(btn) {
+    if (btn) btn.disabled = true;
+    var now = new Date();
+    return code('saveSurvey', { Purpose: 'new', New_Road_Name: svAutoName(now), Start_Chainage_M: 0, End_Chainage_M: 0, Status: 'Running', Started_At: localIso(now), Track: '' }).then(function (res) {
+      return loadData().then(function () { SVL = null; svBegin(res.id, 0); go('/survey/' + encodeURIComponent(res.id) + '/run'); });
+    }).catch(function (e) { if (btn) btn.disabled = false; errToast(e); });
+  }
   function svLen(s) { return Math.max(0, num(s.End_Chainage_M) - num(s.Start_Chainage_M)); }
   function svWhen(s) { var t = S(s.Started_At); return t.length >= 10 ? t.slice(8, 10) + '/' + t.slice(5, 7) + '/' + t.slice(0, 4) : t; }
 
@@ -2916,6 +2930,7 @@
     var h = '<div class="page">';
     if (live) h += '<button class="svlive mt8" data-go="/survey/' + encodeURIComponent(SVL.id) + '/run"><div class="sl-ic">' + ic('route') + '</div><div class="grow"><div class="sl-t">' + (SVL.paused ? 'सर्वे रुका है' : 'सर्वे चालू है') + '</div><div class="sl-n">' + esc(svName(live)) + '</div></div><div class="sl-ch">' + esc(fmtCh(svCh())) + '</div></button>';
     else h += '<div class="svintro mt8">' + ic('route') + '<div><b>सड़क पर चलते हुए सर्वे</b>शुरू करके चलते जाएँ — ऐप हर समय बताता रहेगा कि कितना चैनेज हो गया। पुल, पुलिया, आबादी, रेलवे क्रॉसिंग आदि उसी चैनेज पर दर्ज करें; फोटो पर भी चैनेज टैग होगा।</div></div>';
+    if (!live) h += '<button class="btn block mt12" id="svquick">' + ic('play', 's') + ' बिना नाम तुरंत सर्वे शुरू करें</button><div class="muted" style="font-size:12px;text-align:center;margin-top:5px">सड़क चुनने की ज़रूरत नहीं — नाम अंत में पूछा जाएगा</div>';
     h += '<div class="chips">' + chips.map(function (c) { return '<button class="chip ' + (U.f === c[0] ? 'on' : '') + '" data-f="' + c[0] + '">' + esc(c[1]) + ' <span class="cnt">' + c[2] + '</span></button>'; }).join('') + '</div>' +
       '<div class="list mt8" id="svl"></div></div><button class="fab" id="svfab">' + ic('add') + 'नया सर्वे</button>';
     view.innerHTML = h;
@@ -2925,6 +2940,7 @@
     }
     $$('.chip', view).forEach(function (c) { c.onclick = function () { U.f = c.dataset.f; $$('.chip', view).forEach(function (x) { x.classList.toggle('on', x === c); }); paint(); }; });
     $('#svfab').onclick = function () { go('/survey/new'); };
+    if ($('#svquick')) $('#svquick').onclick = function () { svQuick(this); };
     paint();
   }, { tab: 'survey', keepScroll: true });
 
@@ -2944,7 +2960,7 @@
       '<div class="field" id="w-proj"><label>परियोजना <span class="req">*</span></label><button type="button" class="selfield" id="f-proj"></button></div>' +
       '<div class="field" id="w-road"><label>सड़क <span class="req" id="road-req">*</span><span class="muted" id="road-opt" style="font-weight:500"> (वैकल्पिक)</span></label><button type="button" class="selfield" id="f-road"></button></div>' +
       '<div class="banner info" id="w-noroad" hidden>' + ic('info', 's') + '<div>इस परियोजना में कोई सड़क नहीं जुड़ी — कोई बात नहीं, सर्वे, बिंदु व फोटो सीधे परियोजना में सहेजे जाएँगे।</div></div>' +
-      '<div id="w-new">' + fld('f-nn', 'प्रस्तावित सड़क का नाम', 'text', '', { ph: 'जैसे: ग्राम क से ग्राम ख तक सम्पर्क मार्ग', req: 1 }) + '</div>' +
+      '<div id="w-new">' + fld('f-nn', 'प्रस्तावित सड़क का नाम (वैकल्पिक)', 'text', '', { ph: 'जैसे: ग्राम क से ग्राम ख तक सम्पर्क मार्ग', hint: 'अभी न पता हो तो खाली छोड़ें — नाम सर्वे के अंत में पूछा जाएगा' }) + '</div>' +
       fld('f-ti', 'सर्वे का शीर्षक (वैकल्पिक)', 'text', '', { ph: 'खाली छोड़ें तो सड़क का नाम' }) +
       fld('f-ch', 'शुरुआती चैनेज', 'number', '0', { suf: 'km', step: 'any', mode: 'decimal' }) +
       '<div class="field"><label for="f-rm">टिप्पणी</label><textarea id="f-rm" rows="2" placeholder="जैसे: किस ओर से शुरू, सर्वे दल"></textarea></div>' +
@@ -2992,7 +3008,7 @@
       if (st.purpose === 'project' && !st.proj) { toast('परियोजना चुनें', 'err'); return; }
       if (st.purpose === 'road' && !st.road) { toast('सड़क चुनें', 'err'); return; }
       var nn = $('#f-nn').value.trim();
-      if (st.purpose === 'new' && !nn) return fieldErr('f-nn', 'प्रस्तावित सड़क का नाम लिखें');
+      if (st.purpose === 'new' && !nn && !$('#f-ti').value.trim()) nn = svAutoName(new Date());
       var ch0 = Math.round(num($('#f-ch').value) * 1000);
       var go2 = function () {
         busy('#fsave', true);
@@ -3066,6 +3082,21 @@
         } });
     };
     $('#sv-end').onclick = function () {
+      var cur = App.X.sv[id] || s;
+      if (svIsAuto(cur)) {                 // बिना नाम शुरू किया था → अब पूछो; खाली छोड़ें तो तारीख-समय वाला नाम रहेगा
+        sheet({ title: 'सर्वे समाप्त करें', sub: 'अंतिम चैनेज ' + fmtCh(svCh()) + ' · GPS बंद हो जाएगा',
+          body: fld('sn-nm', 'इस सड़क / सर्वे का नाम', 'text', '', { ph: 'जैसे: ग्राम क से ग्राम ख तक मार्ग', hint: 'खाली छोड़ें तो नाम रहेगा: "' + S(cur.New_Road_Name) + '" — बाद में भी बदल सकते हैं' }) +
+            '<div class="dlg-btns"><button class="btn ghost" data-x="no">सर्वे जारी रखें</button><button class="btn" data-x="yes">' + ic('ok', 's') + ' समाप्त व सहेजें</button></div>',
+          mount: function (h) {
+            $('[data-x=no]', h.el).onclick = function () { h.dismiss(); };
+            $('[data-x=yes]', h.el).onclick = function () {
+              var n = $('#sn-nm', h.el).value.trim(); this.disabled = true;
+              h.dismiss().then(function () { return svFinish(); }).then(function () { return n ? code('saveSurvey', { Survey_ID: id, New_Road_Name: n }).then(loadData) : null; })
+                .then(function () { toast('सर्वे सहेजा गया' + (n ? ': ' + n : ''), 'ok'); go('/survey/' + encodeURIComponent(id), true); }).catch(errToast);
+            };
+          } });
+        return;
+      }
       confirmDlg('सर्वे समाप्त करें?', 'अंतिम चैनेज ' + fmtCh(svCh()) + ' दर्ज होगा और GPS बंद हो जाएगा। बाद में चाहें तो "आगे जारी रखें" कर सकते हैं।', 'समाप्त करें').then(function (ok) {
         if (!ok) return;
         svFinish().then(function () { toast('सर्वे सहेजा गया', 'ok'); go('/survey/' + encodeURIComponent(id), true); }).catch(errToast);
@@ -3189,11 +3220,13 @@
       (r ? '<a href="#/road/' + encodeURIComponent(S(r.Road_ID)) + '">' + ic('road', 'xs') + ' ' + esc(r.Road_Name) + '</a>' : '') +
       (p ? '<a href="#/project/' + encodeURIComponent(S(p.Project_ID)) + '">' + ic('proj', 'xs') + ' ' + esc(pname(p)) + '</a>' : '') +
       '<span>' + ic('clock', 'xs') + ' ' + esc(svWhen(s)) + '</span></div></div>' +
+      (svIsAuto(s) ? '<button class="btn sm tonal" id="sv-name" style="margin:0 16px 12px">' + ic('edit', 's') + ' इस सर्वे का नाम लिखें</button>' : '') +
       '<div class="stats">' + stat(fmtCh(num(s.Start_Chainage_M)) + ' – ' + fmtCh(endCh), 'चैनेज') + stat(((endCh - num(s.Start_Chainage_M)) / 1000).toFixed(3) + ' km', 'लंबाई') + stat(pts.length, 'बिंदु') + stat(photos.length, 'फोटो') + '</div>' +
       '<div class="actions">' + (live ? '<button class="btn sm" id="sv-go">' + ic('route', 's') + ' चालू सर्वे खोलें</button>' : '<button class="btn sm" id="sv-cont">' + ic('play', 's') + ' आगे जारी रखें</button>') +
       '<button class="btn sm tonal" id="sv-padd">' + ic('add', 's') + ' बिंदु</button><button class="btn sm ghost" id="sv-pcam">' + ic('camera', 's') + ' फोटो</button></div>' +
       tabsHtml([['pts', 'बिंदु', pts.length], ['map', 'पथ'], ['photos', 'फोटो', photos.length], ['info', 'विवरण']], tab) +
       '<div class="tab-body" id="tb"></div></div>';
+    if ($('#sv-name')) $('#sv-name').onclick = function () { svEditSheet(s); };
     var ctx = svCtx(s);
     function paintTab(t) {
       App.ui.tabs['sv:' + id] = t;
@@ -3237,17 +3270,18 @@
   });
 
   function svEditSheet(s) {
-    var id = S(s.Survey_ID);
-    sheet({ title: 'सर्वे बदलें', sub: id,
-      body: fld('se-ti', 'शीर्षक', 'text', S(s.Title), { ph: svName(s) }) + (S(s.Purpose) === 'new' ? fld('se-nn', 'प्रस्तावित सड़क का नाम', 'text', S(s.New_Road_Name)) : '') +
+    var id = S(s.Survey_ID), isNew = S(s.Purpose) === 'new';
+    sheet({ title: 'नाम / विवरण बदलें', sub: id,
+      body: (isNew ? fld('se-nn', 'सड़क / सर्वे का नाम', 'text', svIsAuto(s) ? '' : svName(s), { ph: svName(s) }) : fld('se-ti', 'सर्वे का नाम', 'text', S(s.Title), { ph: svName(s) })) +
         fld('se-st', 'शुरुआती चैनेज', 'number', (num(s.Start_Chainage_M) / 1000).toFixed(3), { suf: 'km', step: 'any', mode: 'decimal' }) +
         '<div class="field"><label for="se-rm">टिप्पणी</label><textarea id="se-rm" rows="2">' + esc(s.Remarks) + '</textarea></div>' +
         '<div class="dlg-btns"><button class="btn ghost" data-x="no">रद्द</button><button class="btn" data-x="yes">' + ic('ok', 's') + ' सहेजें</button></div>',
       mount: function (h) {
         $('[data-x=no]', h.el).onclick = function () { h.dismiss(); };
         $('[data-x=yes]', h.el).onclick = function () {
-          var d = { Survey_ID: id, Title: $('#se-ti', h.el).value.trim(), Remarks: $('#se-rm', h.el).value.trim() };
-          if ($('#se-nn', h.el)) d.New_Road_Name = $('#se-nn', h.el).value.trim();
+          var d = { Survey_ID: id, Remarks: $('#se-rm', h.el).value.trim() };
+          if (isNew) { var nn = $('#se-nn', h.el).value.trim(); if (nn) { d.New_Road_Name = nn; d.Title = ''; } }      // खाली → पुराना नाम ही
+          else d.Title = $('#se-ti', h.el).value.trim();
           var st = parseFloat($('#se-st', h.el).value);
           if (isFinite(st) && Math.round(st * 1000) !== num(s.Start_Chainage_M) && !(SVL && SVL.id === id)) {
             var shift = Math.round(st * 1000) - num(s.Start_Chainage_M);

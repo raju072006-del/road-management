@@ -3063,6 +3063,7 @@ tr.sec-row-new  td { background: #effcf6; }
       <div><div class="modal-title" id="sv-m-title">—</div><div class="modal-sub" id="sv-m-sub">—</div></div>
       <div style="display:flex;gap:8px;align-items:center;">
         <button class="btn-sm" onclick="svCsv()" style="background:#fff;">⬇ Excel (CSV)</button>
+        <button class="btn-sm" onclick="svRename()" style="background:#fff;">✏ नाम बदलें</button>
         <button class="btn-sm" onclick="svPrint()" style="background:var(--navy);color:#fff;border-color:var(--navy);">🖨️ प्रिंट / PDF</button>
         <button class="btn-sm" id="sv-m-del" onclick="svDelete()" style="background:#fef2f2;color:#b91c1c;border-color:#fecaca;">🗑 हटाएँ</button>
         <div class="modal-close" onclick="closeModal('survey-modal')">✕</div>
@@ -10971,6 +10972,20 @@ function svPrint() {
     (tr.length ? '<div style="max-width:620px;margin-top:12px;page-break-inside:avoid">' + svTrackSvg(tr, pts, 620, 380) + '</div>' : '') +
     '<script>setTimeout(function(){window.print()},400)<\/script></body></html>');
   w.document.close();
+}
+function svRename() {
+  var s = _svCur; if (!s) return;
+  var n = prompt('सर्वे / सड़क का नाम', svName(s)); if (n === null) return;
+  n = n.trim(); if (!n || n === svName(s)) return;
+  var d = { Survey_ID: s.Survey_ID };
+  if (s.Purpose === 'new') { d.New_Road_Name = n; d.Title = ''; } else d.Title = n;
+  google.script.run.withSuccessHandler(function (r) {
+    if (r && r.success === false) { showToast('❌ ' + (r.msg || 'नहीं बदला')); return; }
+    Object.assign(s, d); showToast('✅ नाम बदला'); openSurveyModal(s.Survey_ID);
+    if (_secCurRid) renderRoadSurveyTab(_secCurRid);
+    if (_pdpPane === 'survey' && _pdpActive) switchPdpPane('survey');
+    var pt = document.getElementById('plan-tab-content-survey'); if (pt && pt.style.display !== 'none') switchPlanTab('survey');
+  }).withFailureHandler(function (e) { showToast('❌ ' + (e.message || e)); }).saveSurvey(d);
 }
 function svDelete() {
   var s = _svCur; if (!s) return;

@@ -3,6 +3,7 @@ package in.roadmgmt.app;
 import android.Manifest;
 import android.animation.ValueAnimator;
 import android.graphics.Color;
+import android.util.Size;
 import android.view.MotionEvent;
 import android.view.OrientationEventListener;
 import android.view.Surface;
@@ -113,13 +114,14 @@ public class RoadCam extends Plugin {
     private void bind() {
         ResolutionSelector full = new ResolutionSelector.Builder()
             .setAspectRatioStrategy(new AspectRatioStrategy(AspectRatio.RATIO_4_3, AspectRatioStrategy.FALLBACK_RULE_AUTO))
-            .setResolutionStrategy(ResolutionStrategy.HIGHEST_AVAILABLE_STRATEGY).build();
+            // Galaxy Z Fold7 के अपने कैमरे जैसा: 12 MP, 4000×3000 JPG (न मिले तो उसके सबसे पास का)
+            .setResolutionStrategy(new ResolutionStrategy(new Size(4000, 3000), ResolutionStrategy.FALLBACK_RULE_CLOSEST_HIGHER_THEN_LOWER)).build();
         ResolutionSelector look = new ResolutionSelector.Builder()
             .setAspectRatioStrategy(new AspectRatioStrategy(AspectRatio.RATIO_4_3, AspectRatioStrategy.FALLBACK_RULE_AUTO)).build();
         int rot = view.getDisplay() != null ? view.getDisplay().getRotation() : Surface.ROTATION_0;
 
         Preview preview = new Preview.Builder().setResolutionSelector(look).build();
-        capture = new ImageCapture.Builder().setCaptureMode(ImageCapture.CAPTURE_MODE_MAXIMIZE_QUALITY).setJpegQuality(96)
+        capture = new ImageCapture.Builder().setCaptureMode(ImageCapture.CAPTURE_MODE_MAXIMIZE_QUALITY).setJpegQuality(90)
             .setResolutionSelector(full).setTargetRotation(rot).setFlashMode(ImageCapture.FLASH_MODE_OFF).build();
 
         provider.unbindAll();

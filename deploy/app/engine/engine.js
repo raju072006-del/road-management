@@ -911,7 +911,7 @@ var ALLOWED = {
   saveSurvey: 1, deleteSurvey: 1, saveSurveyPoint: 1, deleteSurveyPoint: 1,
   setPhotoAddress: 1,
   saveTask: 1, setTaskStatus: 1, deleteTask: 1, addAllotment: 1, deletePersonalDoc: 1,
-  setProjRoadStatus: 1,
+  setProjRoadStatus: 1, renameTaskHead: 1,
   addOfficerOFC: 1, ofcSaveRecord: 1, ofcLinkRoadOfficer: 1, ofcUnlinkRoadOfficer: 1
 };
 /* फ़ाइल के साथ चलने वाले functions (फ़ाइल पहले फ़ोन में, फिर सिंक) */

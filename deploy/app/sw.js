@@ -1,6 +1,6 @@
 /* Service worker — ऐप का ढाँचा फ़ोन में cache, ताकि बिना internet भी खुले।
    डेटा (IndexedDB) engine संभालता है; /api और बाहरी फ़ाइलें यहाँ cache नहीं होतीं। */
-var VER = '1.0.0-mxu57kwv';
+var VER = '1.0.0-mxu5tidm';
 var CACHE = 'rms-app-' + VER;
 var SHELL = ['./', 'index.html', 'app.css?v=' + VER, 'config.js?v=' + VER, 'app.js?v=' + VER,
   'engine/engine.js?v=' + VER, 'engine/platform.js', 'engine/code.js',

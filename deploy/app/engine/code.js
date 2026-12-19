@@ -3857,13 +3857,30 @@ function deleteSurveyPoint(pointId) {
 //  Priority: 1 अति आवश्यक · 2 आवश्यक · 3 सामान्य · 4 कम
 // ══════════════════════════════════════════════════════════════
 var TASK_HDR_ = ['Task_ID', 'Kind', 'Title', 'Letter_No', 'Letter_Date', 'Issued_By', 'Priority', 'Due_Date', 'Status',
-  'Done_Date', 'Done_Note', 'Project_ID', 'Road_ID', 'File_Name', 'Drive_Link', 'Remarks', 'Owner', 'Created_At'];
-var TASK_EDIT_ = ['Kind', 'Title', 'Letter_No', 'Letter_Date', 'Issued_By', 'Priority', 'Due_Date', 'Status', 'Done_Date', 'Done_Note',
+  'Done_Date', 'Done_Note', 'Project_ID', 'Road_ID', 'File_Name', 'Drive_Link', 'Remarks', 'Owner', 'Created_At', 'Head'];
+var TASK_EDIT_ = ['Head', 'Kind', 'Title', 'Letter_No', 'Letter_Date', 'Issued_By', 'Priority', 'Due_Date', 'Status', 'Done_Date', 'Done_Note',
   'Project_ID', 'Road_ID', 'File_Name', 'Drive_Link', 'Remarks'];
 function _ensureTaskSheet_(ss) {
   var sh = ss.getSheetByName('19_Tasks');
   if (!sh) { sh = ss.insertSheet('19_Tasks'); sh.appendRow(TASK_HDR_); }
+  else if (_svHdr_(sh).indexOf('Head') < 0) sh.getRange(1, sh.getLastColumn() + 1).setValue('Head');   // पुरानी शीट में हेड कॉलम
   return sh;
+}
+// हेड (विषय) का नाम उसके सभी पत्रों पर बदलो
+function renameTaskHead(oldName, newName) {
+  try {
+    oldName = String(oldName || '').trim(); newName = String(newName || '').trim();
+    if (!oldName || !newName) return { success: false, msg: 'हेड का नाम लिखें' };
+    var sh = _ensureTaskSheet_(SBApp.getActiveSpreadsheet());
+    var vals = sh.getDataRange().getValues(), H = vals[0].map(function (h) { return String(h).trim(); }), c = H.indexOf('Head'), n = 0;
+    for (var r = 1; r < vals.length; r++) {
+      if (String(vals[r][c] || '').trim() !== oldName || !_svCanEdit_(H, vals[r])) continue;
+      sh.getRange(r + 1, c + 1).setValue(newName); n++;
+    }
+    SBApp.flush();
+    CacheService.getScriptCache().removeAll([CACHE_KEY_P, CACHE_KEY_S]);
+    return { success: true, count: n };
+  } catch (e) { return { success: false, msg: String(e.message || e) }; }
 }
 function saveTask(data) {
   try {
@@ -3877,7 +3894,8 @@ function saveTask(data) {
       if (!_svCanEdit_(f.H, f.v)) return { success: false, msg: 'यह आदेश आपका नहीं है' };
       _svSetCells_(sh, f, data, TASK_EDIT_);
     } else {
-      if (!id) { var d = new Date(), p = function (n) { return ('0' + n).slice(-2); }; id = 'TK' + String(d.getFullYear()).slice(2) + p(d.getMonth() + 1) + p(d.getDate()) + p(d.getHours()) + p(d.getMinutes()) + p(d.getSeconds()); }
+      if (!id) { var d = new Date(), p = function (n) { return ('0' + n).slice(-2); }; id = 'TK' + String(d.getFullYear()).slice(2) + p(d.getMonth() + 1) + p(d.getDate()) + p(d.getHours()) + p(d.getMinutes()) + p(d.getSeconds());
+        var base = id, k = 2; while (_svFind_(sh, id)) id = base + '-' + (k++); }      // कई पत्र एक ही सेकंड में
       var H = _svHdr_(sh);
       var kind = data.Kind === 'circular' ? 'circular' : 'task';
       var rec = Object.assign({ Kind: kind, Priority: kind === 'task' ? '3' : '', Status: kind === 'task' ? 'Open' : 'Kept' }, data,

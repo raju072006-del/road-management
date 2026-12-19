@@ -3588,10 +3588,25 @@
     if (da !== db) return da.localeCompare(db);
     return S(b.Created_At).localeCompare(S(a.Created_At));
   }
-  function tkRow(t) {
+  /* हेड: एक ही विषय के सारे पत्र/आदेश एक जगह (जैसे "Bitumen भुगतान") — 19_Tasks का Head कॉलम */
+  function tkHead(t) { return S(t.Head).trim(); }
+  function tkHeads(list) {
+    var m = {};
+    (list || (App.D && App.D.tasks) || []).forEach(function (t) { var h = tkHead(t); if (h) (m[h] = m[h] || []).push(t); });
+    return m;
+  }
+  function tkWhen(t) { return toISO(S(t.Letter_Date)) || S(t.Created_At); }
+  function tkHeadRow(h, items) {
+    var op = items.filter(tkOpen), top = op.some(function (t) { return S(t.Priority) === '1'; }), last = items.map(tkWhen).sort().pop();
+    return '<button class="item" data-go="/taskhead/' + encodeURIComponent(h) + '"><div class="av ' + (top ? 'red' : op.length ? 'amber' : 'green') + '">' + ic('folder', 's') + '</div>' +
+      '<div class="bd"><div class="t1">' + esc(h) + '</div><div class="t2"><span>' + items.length + ' पत्र</span>' + (last ? '<span class="meta-dot">आख़िरी ' + esc(fmtDate(last.slice(0, 10))) + '</span>' : '') + '</div></div>' +
+      '<div class="tr">' + (op.length ? '<span class="badge b-warn">' + op.length + ' खुले</span>' : '') + ic('chev', 'chev s') + '</div></button>';
+  }
+  function tkRow(t, noHead) {
     var task = tkIsTask(t), pr = TK_PRI[S(t.Priority) || '3'] || TK_PRI['3'], done = S(t.Status) === 'Done';
     var due = S(t.Due_Date), over = task && !done && due && due < tkToday();
     var meta = [];
+    if (noHead !== true && tkHead(t)) meta.push('<span class="tk-h">' + ic('folder', 'xs') + esc(tkHead(t)) + '</span>');
     if (S(t.Issued_By)) meta.push('<span>' + esc(t.Issued_By) + '</span>');
     if (S(t.Letter_No)) meta.push('<span class="meta-dot">पत्रांक ' + esc(t.Letter_No) + '</span>');
     if (S(t.Letter_Date)) meta.push('<span class="meta-dot">' + esc(fmtDate(t.Letter_Date)) + '</span>');
@@ -3606,9 +3621,9 @@
     if (!App.D || !App.ST.hasData) return noData(view);
     var U = App.ui.tk || (App.ui.tk = { f: 'open', q: '' });
     var all = App.D.tasks || [];
-    var cnt = { open: all.filter(tkOpen).length, circ: all.filter(function (t) { return !tkIsTask(t); }).length, done: all.filter(function (t) { return tkIsTask(t) && S(t.Status) === 'Done'; }).length, all: all.length };
+    var heads = tkHeads(all), cnt = { heads: Object.keys(heads).length, open: all.filter(tkOpen).length, circ: all.filter(function (t) { return !tkIsTask(t); }).length, done: all.filter(function (t) { return tkIsTask(t) && S(t.Status) === 'Done'; }).length, all: all.length };
     view.innerHTML = '<div class="page"><div class="search"><div class="search-box">' + ic('search', 's') + '<input id="tk-q" type="search" placeholder="विषय, अधिकारी, पत्रांक…" value="' + esc(U.q) + '"></div>' +
-      '<div class="chips">' + [['open', 'खुले कार्य'], ['circ', 'परिपत्र / स्थायी आदेश'], ['done', 'पूर्ण'], ['all', 'सभी']].map(function (c) {
+      '<div class="chips">' + [['open', 'खुले कार्य'], ['heads', 'हेड-वार'], ['circ', 'परिपत्र / स्थायी आदेश'], ['done', 'पूर्ण'], ['all', 'सभी']].map(function (c) {
         return '<button class="chip ' + (U.f === c[0] ? 'on' : '') + '" data-f="' + c[0] + '">' + esc(c[1]) + ' <span class="cnt">' + cnt[c[0]] + '</span></button>';
       }).join('') + '</div></div><div id="tk-l"></div></div>' +
       '<button class="fab" id="tk-new">' + ic('add') + 'नया आदेश</button>';
@@ -3618,11 +3633,18 @@
         if (U.f === 'open' && !tkOpen(t)) return false;
         if (U.f === 'circ' && tkIsTask(t)) return false;
         if (U.f === 'done' && !(tkIsTask(t) && S(t.Status) === 'Done')) return false;
-        return !q || [t.Title, t.Issued_By, t.Letter_No, t.Remarks].join(' ').toLowerCase().indexOf(q) >= 0;
+        return !q || [t.Title, t.Head, t.Issued_By, t.Letter_No, t.Remarks].join(' ').toLowerCase().indexOf(q) >= 0;
       });
       if (U.f === 'open') l.sort(tkSortOpen);
       else l.sort(function (a, b) { return (toISO(S(b.Letter_Date)) || S(b.Created_At)).localeCompare(toISO(S(a.Letter_Date)) || S(a.Created_At)); });
-      $('#tk-l').innerHTML = l.length ? '<div class="list">' + l.map(tkRow).join('') + '</div>' :
+      if (U.f !== 'open') {        // एक हेड के पत्र एक ही पंक्ति में सिमटे; खुले कार्य अलग-अलग (प्राथमिकता न छिपे)
+        var g = tkHeads(l), hs = Object.keys(g).sort(function (a, b) { return g[b].map(tkWhen).sort().pop().localeCompare(g[a].map(tkWhen).sort().pop()); });
+        var rest = U.f === 'heads' ? [] : l.filter(function (t) { return !tkHead(t); });
+        $('#tk-l').innerHTML = hs.length + rest.length ? '<div class="list">' + hs.map(function (h) { return tkHeadRow(h, heads[h]); }).join('') + rest.map(function (t) { return tkRow(t); }).join('') + '</div>' :
+          emptyHtml('folder', U.f === 'heads' && !q ? 'अभी कोई हेड नहीं' : 'कुछ नहीं मिला', U.f === 'heads' && !q ? 'नया आदेश जोड़ते समय "हेड" लिखें (जैसे Bitumen भुगतान) — उस विषय के सारे पत्र यहाँ एक जगह रहेंगे।' : '');
+        return;
+      }
+      $('#tk-l').innerHTML = l.length ? '<div class="list">' + l.map(function (t) { return tkRow(t); }).join('') + '</div>' :
         emptyHtml('flag', U.f === 'open' ? 'कोई खुला कार्य नहीं' : 'कुछ नहीं मिला', U.f === 'open' ? 'नए आदेश/पत्र जोड़ें — काम वाले आदेश यहाँ प्राथमिकता के क्रम में खुले रहेंगे।' : '');
     }
     $$('[data-f]', view).forEach(function (b) { b.onclick = function () { U.f = b.dataset.f; $$('[data-f]', view).forEach(function (x) { x.classList.toggle('on', x === b); }); paint(); }; });
@@ -3630,7 +3652,30 @@
     $('#tk-new').onclick = function () { go('/task/new'); };
     paint();
   });
-  route(/^\/task\/new$/, function (view) { taskForm(view, null); }, { form: true });
+  /* एक हेड के सारे पत्र */
+  route(/^\/taskhead\/([^?]+)$/, function (view, head) {
+    var list = (App.D && App.D.tasks || []).filter(function (t) { return tkHead(t) === head; });
+    topbar({ title: head, sub: list.length + ' पत्र / आदेश', back: true, backTo: '/tasks', actions: list.length ? [{ icon: 'edit', label: 'हेड का नाम बदलें', onClick: rename }] : [] });
+    if (!App.D) return noData(view);
+    var op = list.filter(tkOpen).sort(tkSortOpen), rest = list.filter(function (t) { return !tkOpen(t); }).sort(function (a, b) { return tkWhen(b).localeCompare(tkWhen(a)); });
+    function rows(l) { return '<div class="list">' + l.map(function (t) { return tkRow(t, true); }).join('') + '</div>'; }
+    view.innerHTML = '<div class="page">' + (list.length ? (op.length ? '<div class="sec-title">खुले कार्य <span class="muted">' + op.length + '</span></div>' + rows(op) : '') +
+      (rest.length ? '<div class="sec-title">पत्र / परिपत्र <span class="muted">' + rest.length + '</span></div>' + rows(rest) : '') : emptyHtml('folder', 'इस हेड में कोई पत्र नहीं', 'नीचे से पत्र जोड़ें — एक साथ कई फ़ाइलें चुन सकते हैं।')) + '</div>' +
+      '<button class="fab" id="th-add">' + ic('add') + 'पत्र जोड़ें</button>';
+    $('#th-add').onclick = function () { go('/task/new?head=' + encodeURIComponent(head)); };
+    function rename() {
+      sheet({ title: 'हेड का नाम बदलें', sub: 'इसके सभी ' + list.length + ' पत्रों पर लागू होगा',
+        body: fld('th-nm', 'हेड का नाम', 'text', head, { req: 1 }) + '<div class="dlg-btns"><button class="btn ghost" data-x="no">रद्द</button><button class="btn" data-x="yes">' + ic('ok', 's') + ' सहेजें</button></div>',
+        mount: function (h) {
+          $('[data-x=no]', h.el).onclick = function () { h.dismiss(); };
+          $('[data-x=yes]', h.el).onclick = function () {
+            var n = $('#th-nm', h.el).value.trim(); if (!n) { fieldErr('th-nm', 'नाम लिखें'); return; }
+            code('renameTaskHead', head, n).then(function () { return loadData(); }).then(function () { return h.dismiss(); }).then(function () { toast('हेड का नाम बदला', 'ok'); go('/taskhead/' + encodeURIComponent(n), true); }).catch(errToast);
+          };
+        } });
+    }
+  });
+  route(/^\/task\/new(?:\?head=(.+))?$/, function (view, head) { taskForm(view, null, head); }, { form: true });
   route(/^\/task\/([^/?]+)\/edit$/, function (view, id) { taskForm(view, id); }, { form: true });
   route(/^\/task\/([^/?]+)$/, function (view, id) {
     var t = (App.D && App.D.tasks || []).filter(function (x) { return S(x.Task_ID) === id; })[0];
@@ -3641,6 +3686,7 @@
     view.innerHTML = '<div class="page">' +
       '<div class="dhead" style="padding:4px 0 10px"><div class="id">' + (task ? (done ? '<span class="badge b-ok">पूर्ण</span>' : '<span class="badge tkp-' + (S(t.Priority) || '3') + '">' + esc(pr[0]) + '</span><span class="badge b-warn">खुला कार्य</span>') : '<span class="badge b-mute">परिपत्र / स्थायी आदेश</span>') +
       (over ? '<span class="badge b-err">अंतिम तिथि बीत गई</span>' : '') + '</div><h1 style="font-size:20px">' + esc(t.Title) + '</h1></div>' +
+      (tkHead(t) ? '<button class="item" style="margin-bottom:12px" data-go="/taskhead/' + encodeURIComponent(tkHead(t)) + '"><div class="av green">' + ic('folder', 's') + '</div><div class="bd"><div class="t1">' + esc(tkHead(t)) + '</div><div class="t2"><span>इस हेड के सभी ' + tkHeads()[tkHead(t)].length + ' पत्र देखें</span></div></div>' + ic('chev', 'chev s') + '</button>' : '') +
       kvHtml([['किसने दिया', t.Issued_By], ['पत्रांक', t.Letter_No], ['पत्र दिनांक', fmtDate(t.Letter_Date)], task ? ['अंतिम तिथि', fmtDate(due)] : null, p ? ['परियोजना', pname(p)] : null, ['टिप्पणी', t.Remarks, 1],
         done ? ['पूर्ण किया', fmtDate(t.Done_Date)] : null, done && S(t.Done_Note) ? ['क्या किया', t.Done_Note, 1] : null].filter(Boolean)) +
       (S(t.Drive_Link) ? '<button class="file mt12" id="tk-file"><span class="f-ic ' + fileKind(t.File_Name)[0] + '">' + fileKind(t.File_Name)[1] + '</span><span class="grow"><div class="fn">' + esc(t.File_Name || 'आदेश-पत्र') + '</div><div class="fm"><span>पत्र की प्रति</span>' + (pendingLink(t.Drive_Link) ? '<span class="badge b-warn">सिंक बाकी</span>' : '') + '</div></span>' + ic('open', 'chev s') + '</button>' : '') +
@@ -3664,27 +3710,29 @@
       });
     };
   });
-  function taskForm(view, id) {
+  function taskForm(view, id, head0) {
     var t = id ? (App.D.tasks || []).filter(function (x) { return S(x.Task_ID) === id; })[0] : null;
     topbar({ title: t ? 'आदेश बदलें' : 'नया आदेश / कार्य', back: true, backTo: t ? '/task/' + encodeURIComponent(id) : '/tasks', sync: false });
     if (!App.D) return noData(view);
-    var st = { kind: t ? (tkIsTask(t) ? 'task' : 'circular') : 'task', pri: t ? (S(t.Priority) || '3') : '3', proj: t ? S(t.Project_ID) : '', file: null };
+    var st = { kind: t ? (tkIsTask(t) ? 'task' : 'circular') : head0 ? 'circular' : 'task', files: [], pri: t ? (S(t.Priority) || '3') : '3', proj: t ? S(t.Project_ID) : '' }, heads = Object.keys(tkHeads()).sort();
     var issuers = {}; (App.D.tasks || []).forEach(function (x) { if (S(x.Issued_By)) issuers[S(x.Issued_By)] = 1; });
     view.innerHTML = '<form class="page flush nonav" id="f" novalidate><div class="form"><div class="fgroup">' +
       '<div class="field"><label>यह क्या है?</label><div class="svp" id="f-k">' +
       [['task', 'flag', 'कार्य', 'करना है — पूर्ण होने तक खुला'], ['circular', 'mail', 'परिपत्र / स्थायी आदेश', 'सिर्फ़ रखना — जैसे "टेस्ट रिपोर्ट लगाया करें"']].map(function (o) {
         return '<button type="button" data-v="' + o[0] + '">' + ic(o[1]) + '<b>' + o[2] + '</b><small>' + o[3] + '</small></button>';
       }).join('') + '</div></div>' +
-      '<div class="field"><label for="f-ti">आदेश / विषय <span class="req">*</span></label><textarea id="f-ti" rows="3" placeholder="जैसे: मार्ग का निरीक्षण कर आख्या 3 दिन में प्रस्तुत करें">' + esc(t ? t.Title : '') + '</textarea></div>' +
+      '<div class="field"><label for="f-hd">हेड — एक विषय के सारे पत्र एक जगह (वैकल्पिक)</label><input id="f-hd" value="' + esc(t ? tkHead(t) : head0 || '') + '" placeholder="जैसे: Bitumen भुगतान">' +
+      (heads.length ? '<div class="chips" id="f-hc" style="padding:8px 0 0;flex-wrap:wrap">' + heads.slice(0, 12).map(function (h) { return '<button type="button" class="chip" data-v="' + esc(h) + '">' + esc(h) + '</button>'; }).join('') + '</div>' : '') + '</div>' +
+      '<div class="field"><label>आदेश-पत्र की प्रति</label><button type="button" class="selfield" id="f-file"></button><div class="hint" id="f-fh"></div><div id="f-multi"></div></div>' +
+      '<div class="field" id="w-ti"><label for="f-ti">आदेश / विषय <span class="req">*</span></label><textarea id="f-ti" rows="3" placeholder="जैसे: मार्ग का निरीक्षण कर आख्या 3 दिन में प्रस्तुत करें">' + esc(t ? t.Title : '') + '</textarea></div>' +
       '<div id="w-pri"><div class="field"><label>प्राथमिकता</label><div class="chips" id="f-pri" style="padding:0">' +
       ['1', '2', '3', '4'].map(function (k) { return '<button type="button" class="chip tkc-' + k + '" data-v="' + k + '">' + TK_PRI[k][0] + '</button>'; }).join('') + '</div></div>' +
       fld('f-due', 'अंतिम तिथि (वैकल्पिक)', 'date', t ? toISO(S(t.Due_Date)) : '') + '</div>' +
       fld('f-by', 'किसने दिया', 'text', t ? S(t.Issued_By) : '', { ph: 'जैसे: अधीक्षण अभियंता, वृत्त', list: 'tk-iss' }) +
       '<datalist id="tk-iss">' + Object.keys(issuers).map(function (k) { return '<option value="' + esc(k) + '">'; }).join('') + '</datalist>' +
-      '<div class="row2">' + fld('f-no', 'पत्रांक', 'text', t ? S(t.Letter_No) : '', { ph: '245/2026' }) + fld('f-dt', 'पत्र दिनांक', 'date', t ? toISO(S(t.Letter_Date)) : '') + '</div>' +
+      '<div class="row2" id="w-no">' + fld('f-no', 'पत्रांक', 'text', t ? S(t.Letter_No) : '', { ph: '245/2026' }) + fld('f-dt', 'पत्र दिनांक', 'date', t ? toISO(S(t.Letter_Date)) : '') + '</div>' +
       '<div class="field"><label>परियोजना (वैकल्पिक)</label><button type="button" class="selfield" id="f-proj"></button></div>' +
       '<div class="field"><label for="f-rm">टिप्पणी</label><textarea id="f-rm" rows="2">' + esc(t ? S(t.Remarks) : '') + '</textarea></div>' +
-      '<div class="field"><label>आदेश-पत्र की प्रति</label><button type="button" class="selfield" id="f-file"></button></div>' +
       '</div></div><div class="savebar"><button type="button" class="btn ghost" data-back2>रद्द करें</button><button class="btn" id="fsave" type="submit">' + ic('ok', 's') + ' सहेजें</button></div></form>';
     function paint() {
       $$('#f-k button', view).forEach(function (b) { b.classList.toggle('on', b.dataset.v === st.kind); });
@@ -3692,8 +3740,20 @@
       $('#w-pri').hidden = st.kind !== 'task';
       var p = st.proj && App.X.proj[st.proj];
       $('#f-proj').innerHTML = (p ? '<span class="grow">' + esc(pname(p)) + '</span>' : '<span class="grow ph">कोई नहीं</span>') + ic('chev', 's');
-      $('#f-file').innerHTML = '<span class="grow' + (st.file || (t && S(t.File_Name)) ? '' : ' ph') + '">' + esc(st.file ? st.file.name : (t && S(t.File_Name)) || 'PDF / फोटो चुनें या खींचें') + '</span>' + ic('upload', 's');
+      var n = st.files.length, many = n > 1;
+      $('#f-file').innerHTML = '<span class="grow' + (n || (t && S(t.File_Name)) ? '' : ' ph') + '">' + esc(many ? n + ' फ़ाइलें — और जोड़ें' : n ? st.files[0].f.name : (t && S(t.File_Name)) || 'PDF / फोटो चुनें या खींचें') + '</span>' + ic('upload', 's');
+      $('#f-fh').textContent = t ? '' : many ? 'हर फ़ाइल इसी हेड में अलग पत्र बनेगी — नीचे हर एक का विषय, पत्रांक, दिनांक लिखें' : 'एक साथ कई फ़ाइलें भी चुन सकते हैं';
+      $('#w-ti').hidden = $('#w-no').hidden = many;
+      $('#f-multi').innerHTML = many ? st.files.map(function (x, i) {
+        var k = fileKind(x.f.name);
+        return '<div class="tk-mf"><div class="tk-mh"><span class="f-ic ' + k[0] + '">' + k[1] + '</span><span class="grow">' + esc(x.f.name) + '</span><button type="button" class="icon-btn" data-rm="' + i + '" aria-label="हटाएँ">' + ic('close', 's') + '</button></div>' +
+          '<input data-i="' + i + '" data-k="title" value="' + esc(x.title) + '" placeholder="विषय"><div class="row2 mt8"><input data-i="' + i + '" data-k="no" value="' + esc(x.no) + '" placeholder="पत्रांक"><input type="date" data-i="' + i + '" data-k="date" value="' + esc(x.date) + '"></div></div>';
+      }).join('') : '';
+      $$('#f-multi input', view).forEach(function (el) { el.oninput = el.onchange = function () { st.files[+el.dataset.i][el.dataset.k] = el.value; }; });
+      $$('[data-rm]', view).forEach(function (b) { b.onclick = function () { st.files.splice(+b.dataset.rm, 1); paint(); }; });
+      $('#fsave').innerHTML = ic('ok', 's') + (many ? ' ' + n + ' पत्र सहेजें' : ' सहेजें');
     }
+    $$('#f-hc .chip', view).forEach(function (b) { b.onclick = function () { $('#f-hd').value = b.dataset.v; $$('#f-hc .chip', view).forEach(function (o) { o.classList.toggle('on', o === b); }); }; });
     $$('#f-k button', view).forEach(function (b) { b.onclick = function () { st.kind = b.dataset.v; paint(); }; });
     $$('#f-pri .chip', view).forEach(function (b) { b.onclick = function () { st.pri = b.dataset.v; paint(); }; });
     $('#f-proj').onclick = function () {
@@ -3704,31 +3764,56 @@
     $('#f-file').onclick = function () {
       actionSheet('आदेश-पत्र', [{ icon: 'file', label: 'फ़ाइल / PDF चुनें', key: 'doc' }, { icon: 'camera', label: 'कैमरा से पत्र की फोटो', key: 'camera', tone: 'g' }]).then(function (c) {
         if (!c) return;
-        pickFiles(c.key).then(function (fs) { if (fs.length) { st.file = fs[0]; paint(); } });
+        pickFiles(c.key).then(function (fs) {
+          if (!fs.length) return;
+          var add = fs.map(function (f) { return { f: f, title: c.key === 'camera' ? '' : f.name.replace(/\.[^.]+$/, '').replace(/[_]+/g, ' '), no: '', date: '' }; });
+          if (t) st.files = add.slice(0, 1);       // पुराने पत्र की एक ही प्रति
+          else {
+            if (st.files.length === 1) { var o = st.files[0]; o.title = $('#f-ti').value.trim() || o.title; o.no = $('#f-no').value.trim(); o.date = $('#f-dt').value; }
+            st.files = st.files.concat(add);
+          }
+          paint();
+        });
       });
     };
-    $('[data-back2]', view).onclick = function () { back(t ? '/task/' + encodeURIComponent(id) : '/tasks'); };
+    $('[data-back2]', view).onclick = function () { back(t ? '/task/' + encodeURIComponent(id) : head0 ? '/taskhead/' + encodeURIComponent(head0) : '/tasks'); };
     $('#f').onsubmit = function (e) {
       e.preventDefault();
-      var title = $('#f-ti').value.trim();
-      if (!title) return fieldErr('f-ti', 'आदेश / विषय लिखें');
+      var title = $('#f-ti').value.trim(), head = $('#f-hd').value.trim(), many = st.files.length > 1;
+      if (many && !head) return fieldErr('f-hd', 'कई पत्र एक साथ रखने के लिए हेड का नाम लिखें');
+      if (many && st.files.some(function (x) { return !x.title.trim(); })) { toast('हर पत्र का विषय लिखें', 'err'); return; }
+      if (!many && !title) return fieldErr('f-ti', 'आदेश / विषय लिखें');
       busy('#fsave', true);
-      var data = { Kind: st.kind, Title: title, Priority: st.kind === 'task' ? st.pri : '', Due_Date: st.kind === 'task' ? $('#f-due').value : '',
+      var data = { Head: head, Kind: st.kind, Title: title, Priority: st.kind === 'task' ? st.pri : '', Due_Date: st.kind === 'task' ? $('#f-due').value : '',
         Issued_By: $('#f-by').value.trim(), Letter_No: $('#f-no').value.trim(), Letter_Date: $('#f-dt').value, Project_ID: st.proj, Remarks: $('#f-rm').value.trim() };
       if (t) data.Task_ID = id;
-      var fp = Promise.resolve();
-      if (st.file) {
-        var f = st.file, isI = /^image\//.test(f.type) && !/gif|svg/.test(f.type);
-        fp = (isI ? processImage(f, null, 'high') : Promise.resolve(f)).then(function (b) { return blobToBuf(b); }).then(function (buf) {
+      function saveOne(f, d) {
+        if (!f) return code('saveTask', d);
+        var isI = /^image\//.test(f.type) && !/gif|svg/.test(f.type);
+        return (isI ? processImage(f, null, 'high') : Promise.resolve(f)).then(function (b) { return blobToBuf(b); }).then(function (buf) {
           var name = isI ? 'आदेश_' + stamp() + '.jpg' : f.name;
           return Engine.call('upload', { fn: 'uploadTaskFile', buf: buf, meta: { fileName: name, mimeType: isI ? 'image/jpeg' : (f.type || 'application/octet-stream') } }).then(function (r) {
             if (!r || !r.success) throw new Error((r && r.msg) || 'फ़ाइल नहीं जुड़ी');
-            data.Drive_Link = r.url; data.File_Name = name;
+            d.Drive_Link = r.url; d.File_Name = name;
+            return code('saveTask', d);
           });
         });
       }
-      fp.then(function () { return code('saveTask', data); }).then(function (r) { return loadData().then(function () { return r; }); })
-        .then(function (r) { toast(t ? 'आदेश अपडेट हुआ' : 'आदेश सहेजा गया', 'ok'); go('/task/' + encodeURIComponent(r.id || id), true); })
+      if (many) {
+        var total = st.files.length, done = 0;
+        var chain = Promise.resolve();
+        st.files.slice().forEach(function (x) {
+          chain = chain.then(function () {
+            $('#fsave').textContent = 'सहेजा जा रहा है ' + (done + 1) + '/' + total;
+            return saveOne(x.f, Object.assign({}, data, { Title: x.title.trim(), Letter_No: x.no.trim(), Letter_Date: x.date }));
+          }).then(function () { done++; st.files.splice(st.files.indexOf(x), 1); });     // सहेजा गया — गड़बड़ी पर दोबारा दबाने से दोहराव न हो
+        });
+        chain.then(function () { return loadData(); }).then(function () { toast(done + ' पत्र "' + head + '" में सहेजे गए', 'ok'); go('/taskhead/' + encodeURIComponent(head), true); })
+          .catch(function (er) { busy('#fsave', false); paint(); errToast(er); });
+        return;
+      }
+      saveOne(st.files[0] && st.files[0].f, data).then(function (r) { return loadData().then(function () { return r; }); })
+        .then(function (r) { toast(t ? 'आदेश अपडेट हुआ' : 'आदेश सहेजा गया', 'ok'); go(!t && head ? '/taskhead/' + encodeURIComponent(head) : '/task/' + encodeURIComponent(r.id || id), true); })
         .catch(function (er) { busy('#fsave', false); errToast(er); });
     };
     paint();

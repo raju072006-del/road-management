@@ -110,6 +110,10 @@ const rpc = (fn, params) => sb('/rest/v1/rpc/' + fn, {
 const encPath = (p) => p.split('/').map(encodeURIComponent).join('/');
 // Storage की key में सिर्फ़ अंग्रेज़ी अक्षर/अंक चलते हैं — हिन्दी नाम पर Storage 400 (InvalidKey) देता है।
 // असली नाम (हिन्दी सहित) files-टेबल और शीट के File_Name में जस का तस रहता है।
+// फोटो की झलक उसी फ़ोल्डर में _t.jpg; फोटो हटे तो झलक भी हटे
+const thumbKey = (p) => p.replace(/[^/]*$/, '_t.jpg');
+const dropObject = (p) => Promise.all((/\.(jpe?g|png|webp)$/i.test(p) ? [p, thumbKey(p)] : [p])
+  .map(x => sb('/storage/v1/object/' + BUCKET + '/' + encPath(x), { method: 'DELETE' }).catch(() => {})));
 const safeKey = (name) => {
   const m = /^(.*?)(\.[A-Za-z0-9]{1,8})?$/s.exec(String(name || ''));
   const base = (m[1] || '').replace(/[^A-Za-z0-9._-]+/g, '_').replace(/_{2,}/g, '_').replace(/^[._-]+|[._-]+$/g, '').slice(0, 80);
@@ -393,7 +397,7 @@ export default async (req) => {
         deleteRowsWhere: (x) => rpc('ss_delete_rows_where', { p_ss: String(x.ss), p_sheet: String(x.sheet), p_col: x.col | 0, p_value: String(x.value == null ? '' : x.value) }),
         deleteFile: async (x) => {
           const p = await rpc('ss_delete_file', { p_id: String(x.id) });
-          if (p) await sb('/storage/v1/object/' + BUCKET + '/' + encPath(p), { method: 'DELETE' }).catch(() => {});
+          if (p) await dropObject(p);
         }
       };
       const calls = Array.isArray(a.calls) ? a.calls.slice(0, 60) : [];
@@ -479,12 +483,15 @@ export default async (req) => {
         const name = String(a.name || 'file');
         const safe = safeKey(name);
         const p = 'f/' + id + '/' + safe;
-        const r = await sb('/storage/v1/object/upload/sign/' + BUCKET + '/' + encPath(p), { method: 'POST' });
-        const rawUrl = (r && r.url) || '';
-        const tk = String(rawUrl).match(/token=([^&]+)/);
-        const token = tk ? decodeURIComponent(tk[1]) : ((r && r.token) || '');
-        const uploadUrl = baseUrl() + '/storage/v1/object/upload/sign/' + BUCKET + '/' + encPath(p) + '?token=' + encodeURIComponent(token);
-        return json({ ok: true, result: { id, path: p, name, uploadUrl } });
+        const sign = async (key) => {
+          const r = await sb('/storage/v1/object/upload/sign/' + BUCKET + '/' + encPath(key), { method: 'POST' });
+          const tk = String((r && r.url) || '').match(/token=([^&]+)/);
+          const token = tk ? decodeURIComponent(tk[1]) : ((r && r.token) || '');
+          return baseUrl() + '/storage/v1/object/upload/sign/' + BUCKET + '/' + encPath(key) + '?token=' + encodeURIComponent(token);
+        };
+        const uploadUrl = await sign(p);
+        const thumbUrl = a.thumb ? await sign(thumbKey(p)).catch(() => '') : '';   // सूची के लिए छोटी झलक
+        return json({ ok: true, result: { id, path: p, name, uploadUrl, thumbUrl } });
       }
       // signed-URL अपलोड के बाद files-टेबल में पंजीकरण
       case 'registerFile': {
@@ -513,7 +520,7 @@ export default async (req) => {
       case 'renameFile':  await rpc('ss_rename_file', { p_id: String(a.id), p_name: String(a.name) }); return json({ ok: true, result: true });
       case 'deleteFile': {
         const p = await rpc('ss_delete_file', { p_id: String(a.id) });
-        if (p) await sb('/storage/v1/object/' + BUCKET + '/' + encPath(p), { method: 'DELETE' }).catch(() => {});
+        if (p) await dropObject(p);
         return json({ ok: true, result: true });
       }
       case 'copyFile': {

@@ -635,3 +635,20 @@ body.lmap-open #svbar { display: none; }
 .cam-h { font-weight: 700; margin-bottom: 8px; }
 .item.pr-done { opacity: .72; }
 body:has(.cam) #toasts { bottom: auto; top: calc(64px + var(--top)); }
+/* असली कैमरे की झलक पेज के पीछे चलती है */
+html.camnat, html.camnat body { background: transparent !important; }
+html.camnat body > *:not(.cam):not(#toasts):not(#layer) { visibility: hidden !important; }
+html.camnat .cam { background: transparent; }
+html.camnat .cam video { display: none; }
+.cam-tap { position: absolute; inset: 0; touch-action: none; }
+.cam { touch-action: none; user-select: none; -webkit-user-select: none; }
+.cam-p { touch-action: auto; }
+.cam-fb { border: 0; background: rgba(0, 0, 0, .45); color: #fff; font: inherit; font-size: 12.5px; font-weight: 700; padding: 8px 12px; border-radius: 99px; }
+.cam-fb.on { background: #facc15; color: #111; }
+.cam-fb[hidden], .cam-zm[hidden], .cam-ring[hidden] { display: none; }
+.cam-zm { position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(136px + var(--bot)); display: flex; gap: 6px; align-items: center; background: rgba(0, 0, 0, .4); padding: 5px; border-radius: 99px; }
+.cam-zm button { border: 0; background: rgba(0, 0, 0, .45); color: #fff; font: inherit; font-size: 12px; font-weight: 700; min-width: 36px; height: 36px; padding: 0 6px; border-radius: 99px; font-variant-numeric: tabular-nums; }
+.cam-zm button.on { color: #facc15; font-size: 13.5px; min-width: 46px; }
+.cam-ring { position: absolute; width: 70px; height: 70px; margin: -35px 0 0 -35px; border: 2px solid #facc15; border-radius: 50%; pointer-events: none; }
+.cam-ring.go { animation: camrg .28s ease-out; }
+@keyframes camrg { from { transform: scale(1.5); opacity: .3; } to { transform: none; opacity: 1; } }

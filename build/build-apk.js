@@ -65,7 +65,7 @@ function inputsHash(api) {
   [path.join(MOB, 'src'), path.join(PROJ, 'Code.gs'), path.join(PROJ, 'build', 'platform-server.js'),
     path.join(MOB, 'android-res'), path.join(MOB, 'capacitor.config.json'), path.join(MOB, 'package.json'),
     path.join(AND, 'app', 'build.gradle'), path.join(AND, 'app', 'src', 'main', 'AndroidManifest.xml'),
-    path.join(AND, 'app', 'src', 'main', 'res')].forEach(walk);
+    path.join(AND, 'app', 'src', 'main', 'java'), path.join(AND, 'app', 'src', 'main', 'res')].forEach(walk);
   return h.digest('hex').slice(0, 16);
 }
 

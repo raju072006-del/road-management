@@ -3092,7 +3092,7 @@ tr.sec-row-new  td { background: #effcf6; }
         <label class="ps-l">सड़क का नाम</label>
         <input id="ps-t1" class="ps-in" oninput="psPreview()">
         <div style="display:flex;gap:10px;">
-          <div style="flex:1;"><label class="ps-l">मार्ग ID</label><input id="ps-t2" class="ps-in" oninput="psPreview()"></div>
+          <input id="ps-t2" type="hidden">
           <div style="flex:1;"><label class="ps-l">चैनेज</label><input id="ps-ch" class="ps-in" placeholder="जैसे 2+350" oninput="psPreview()"></div>
         </div>
         <div style="display:flex;gap:10px;">
@@ -11256,10 +11256,12 @@ function renderPdpPhotos(pid) {
   var prj = (D.projects || []).find(function (p) { return p.Project_ID === pid; });
   pgRender('pdp-photos-box', 'p:' + pid, prj ? pname(prj) : pid, pgDocsFor(pid), svListFor('project', pid), 'इस परियोजना की अभी कोई फोटो नहीं।');
 }
+// बड़ी मूल फोटो की जगह सूची में छोटी झलक (ऐप साथ में _t.jpg चढ़ाता है)
+function _pgThumb(x) { return /"th"\s*:\s*1/.test(String(x.d.Photo_Meta || '')) ? x.link.split('?')[0].replace(/[^\/]*$/, '_t.jpg') : x.link; }
 function _pgCard(x) {
   var P = _pg, on = !!P.sel[x.id], tg = x.tag, l = x.link.replace(/'/g, "\\'"), H = _pgH(P);
   return '<div class="pg-card' + (on ? ' on' : '') + '" data-id="' + svEsc(x.id) + '">' +
-    '<div class="pg-th" onclick="openFileViewer(\'' + l + '\')"><img loading="lazy" src="' + svEsc(x.link) + '" alt="">' +
+    '<div class="pg-th" onclick="openFileViewer(\'' + l + '\')"><img loading="lazy" src="' + svEsc(_pgThumb(x)) + '" data-full="' + svEsc(x.link) + '" onerror="this.onerror=null;this.src=this.dataset.full" alt="">' +
       (x.ch != null ? '<span class="pg-ch' + (x.est ? ' est' : '') + '" title="' + (x.est ? 'सर्वे-पथ से अनुमानित' : 'फोटो के टैग में दर्ज') + '">' + (x.est ? '≈ ' : '') + fmtCh(x.ch) + '</span>' : '') +
     '</div>' +
     '<label class="pg-ck" onclick="event.stopPropagation()"><input type="checkbox"' + (on ? ' checked' : '') + ' onchange="' + H + 'pgToggle(\'' + String(x.id).replace(/'/g, "\\'") + '\',this.checked)"></label>' +
@@ -11410,7 +11412,7 @@ function pgPrint() {
   var P = _pg, a = _pgFiltered(P), sel = a.filter(function (x) { return P.sel[x.id]; });
   if (sel.length) a = sel;
   var rows = a.map(function (x, i) {
-    return '<tr><td>' + (i + 1) + '</td><td><img src="' + svEsc(x.link) + '"></td><td><b>' + (x.ch != null ? (x.est ? '≈ ' : '') + fmtCh(x.ch) : '—') + '</b></td><td>' + _pgDmy(x.iso) + (x.iso.length > 10 ? '<br>' + x.iso.slice(11, 16) : '') + '</td><td>' + svEsc(x.tag.addr || '') + (x.tag.lat != null ? '<br><small>' + (+x.tag.lat).toFixed(6) + ', ' + (+x.tag.lng).toFixed(6) + '</small>' : '') + '</td><td><small>' + svEsc(x.d.File_Name || '') + '</small></td></tr>';
+    return '<tr><td>' + (i + 1) + '</td><td><img src="' + svEsc(_pgThumb(x)) + '" onerror="this.onerror=null;this.src=\'' + svEsc(x.link) + '\'"></td><td><b>' + (x.ch != null ? (x.est ? '≈ ' : '') + fmtCh(x.ch) : '—') + '</b></td><td>' + _pgDmy(x.iso) + (x.iso.length > 10 ? '<br>' + x.iso.slice(11, 16) : '') + '</td><td>' + svEsc(x.tag.addr || '') + (x.tag.lat != null ? '<br><small>' + (+x.tag.lat).toFixed(6) + ', ' + (+x.tag.lng).toFixed(6) + '</small>' : '') + '</td><td><small>' + svEsc(x.d.File_Name || '') + '</small></td></tr>';
   }).join('');
   var w = window.open('', '_blank');
   if (!w) { showToast('⚠️ pop-up खोलने की अनुमति दें'); return; }
@@ -11517,7 +11519,7 @@ function _psBitmap(blob) {
   var p = window.createImageBitmap ? createImageBitmap(blob, { imageOrientation: 'from-image' }).catch(function () { return createImageBitmap(blob); }) : Promise.reject();
   return p.catch(function () { return new Promise(function (res, rej) { var im = new Image(); im.onload = function () { res(im); }; im.onerror = rej; im.src = URL.createObjectURL(blob); }); });
 }
-/* ── RPMS मुहर: ऊपर-दाएँ सड़क/मार्ग ID/चैनेज (अलग रंग), नीचे-बाएँ GPS-कैमरा जैसी काली पट्टी + RPMS लोगो ──
+/* ── RPMS मुहर: ऊपर-दाएँ सड़क/चैनेज (अलग रंग; मार्ग ID नहीं लिखते), नीचे-बाएँ GPS-कैमरा जैसी काली पट्टी + RPMS लोगो ──
    o = { name, rid, chain, addr, lat, lng, when, topColor, topBg:'navy|black|white|none' } */
 var RPMS_TOP_COLORS = [['#FFC83D', 'पीला'], ['#FF8A1F', 'नारंगी'], ['#FFFFFF', 'सफ़ेद'], ['#7CFC9A', 'हरा'], ['#6FD3FF', 'आसमानी']];
 var RPMS_TOP_BGS = [['navy', 'गहरा नीला'], ['black', 'काला'], ['white', 'सफ़ेद'], ['none', 'बिना पृष्ठभूमि']];
@@ -11566,14 +11568,14 @@ function rpmsStamp(g, cw, ch, o) {
   var tl = [];
   var col = o.topColor || '#FFC83D', bg = o.topBg || 'navy';
   if (bg === 'white' && col.toUpperCase() === '#FFFFFF') col = '#15366a';
-  var f1 = Math.round(36 * u), f2 = Math.round(28 * u), maxW = cw * 0.56;
-  g.font = '800 ' + f1 + 'px ' + HF;
-  if (o.name) rpmsWrap(g, o.name, maxW, 2).forEach(function (l) { tl.push([l, '800 ' + f1 + 'px ' + HF, f1]); });
-  if (o.rid) tl.push(['मार्ग ID: ' + o.rid, '700 ' + f2 + 'px ' + HF, f2]);
+  var f1 = Math.round(26 * u), f2 = Math.round(21 * u), maxW = cw * 0.46;
+  g.font = '700 ' + f1 + 'px ' + HF;
+    if (o.name && g.measureText(o.name).width > maxW * 1.7) { f1 = Math.round(21 * u); f2 = Math.round(19 * u); g.font = '700 ' + f1 + 'px ' + HF; }   // बहुत लंबा नाम → और छोटा
+  if (o.name) rpmsWrap(g, o.name, maxW, 3).forEach(function (l) { tl.push([l, '700 ' + f1 + 'px ' + HF, f1]); });
   if (o.chain) tl.push(['चैनेज: ' + o.chain, '700 ' + f2 + 'px ' + HF, f2]);
   if (tl.length) {
     var w = 0; tl.forEach(function (l) { g.font = l[1]; w = Math.max(w, g.measureText(l[0]).width); });
-    var pad = Math.round(16 * u), gap = Math.round(6 * u), bar = Math.round(7 * u);
+    var pad = Math.round(11 * u), gap = Math.round(5 * u), bar = Math.round(5 * u);
     var h = tl.reduce(function (a, l) { return a + l[2] * 1.32; }, 0) - gap + pad * 2;
     var bw = w + pad * 2 + bar, bx = cw - m - bw, by = m;
     if (bg !== 'none') {

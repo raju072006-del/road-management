@@ -172,6 +172,7 @@
     cur: null
   };
   function savePrefs() { lsSet('rms_prefs', App.prefs); }
+  if (!App.prefs.qv) { App.prefs.quality = 'orig'; App.prefs.qv = 2; savePrefs(); }
 
   function indexData() {
     var D = App.D, X = { road: {}, proj: {}, prByProj: {}, prByRoad: {}, docsByProj: {}, docsByRoad: {}, secByRoad: {}, letByProj: {}, finByProj: {}, billByProj: {},
@@ -1316,8 +1317,8 @@
   function hydratePending(root) {
     $$('img[data-pend]', root).forEach(function (img) {
       var id = img.dataset.pend;
-      if (blobUrls[id]) { img.src = blobUrls[id]; return; }
-      Engine.call('pendingBlob', { id: id }).then(function (r) { if (r && r.blob) { blobUrls[id] = URL.createObjectURL(r.blob); img.src = blobUrls[id]; } });
+      if (blobUrls['t:' + id]) { img.src = blobUrls['t:' + id]; return; }
+      Engine.call('pendingBlob', { id: id, thumb: true }).then(function (r) { if (r && r.blob) { blobUrls['t:' + id] = URL.createObjectURL(r.blob); img.src = blobUrls['t:' + id]; } });
     });
   }
   function photoGridHtml(list, withAdd, addLabel) {
@@ -1326,7 +1327,7 @@
     list.slice().reverse().forEach(function (d) {
       var l = S(d.Drive_Link), pm = /^pending:\/\/(.+)$/.exec(l);
       h += '<button class="ph" data-doc="' + esc(d.Doc_ID) + '" data-link="' + esc(l) + '">' +
-        (pm ? '<img alt="" data-pend="' + esc(pm[1]) + '">' : (l ? '<img alt="" loading="lazy" decoding="async" src="' + esc(l) + '">' : '')) +
+        (pm ? '<img alt="" data-pend="' + esc(pm[1]) + '">' : (l ? thumbImg(d, l) : '')) +
         (pm ? '<span class="pend">' + ic('clock', 'xs') + 'सिंक बाकी</span>' : '') + '</button>';
     });
     h += '</div>';
@@ -1418,6 +1419,10 @@
       vOpts = x === imgs[idx] ? viewStampOpts(x, ctx) : null;
       img.onload = vLayout; vcv.hidden = true;
       if (pm) { img.removeAttribute('src'); if (blobUrls[pm[1]]) img.src = blobUrls[pm[1]]; else Engine.call('pendingBlob', { id: pm[1] }).then(function (r) { if (r && r.blob) { blobUrls[pm[1]] = URL.createObjectURL(r.blob); img.src = blobUrls[pm[1]]; } }); }
+      else if (hasThumb(x)) {
+        img.src = thumbUrl(l);
+        var fu = new Image(); fu.onload = fu.onerror = function () { if (imgs[idx] === x && el.isConnected) img.src = l; }; fu.src = l;
+      }
       else img.src = l;
     }
     show();
@@ -1611,8 +1616,8 @@
     var pre = isRoad ? (preset.folder || opts[0]) : (preset.sub || '');
     if (pre && opts.indexOf(pre) < 0) opts.unshift(pre);
     var el = document.createElement('div'); el.className = 'cam';
-    el.innerHTML = '<video playsinline muted autoplay></video><div class="cam-fl"></div>' +
-      '<div class="cam-top"><button class="icon-btn" data-c="x" aria-label="बंद">' + ic('close') + '</button><div class="grow"><div class="cam-t">' + esc(ctx.name) + '</div><div class="cam-s"></div></div><button class="icon-btn" data-c="torch" aria-label="टॉर्च" hidden>⚡</button></div>' +
+    el.innerHTML = '<video playsinline muted autoplay></video><div class="cam-tap"></div><div class="cam-fl"></div>' +
+      '<div class="cam-top"><button class="icon-btn" data-c="x" aria-label="बंद">' + ic('close') + '</button><div class="grow"><div class="cam-t">' + esc(ctx.name) + '</div><div class="cam-s"></div></div><button class="cam-fb" data-c="torch" aria-label="फ़्लैश" hidden>⚡</button></div><div class="cam-ring" hidden></div><div class="cam-zm" hidden></div>' +
       '<div class="cam-bot"><div class="cam-th"><i></i><b hidden>0</b></div><button class="cam-sh" data-c="shot" aria-label="फोटो खींचें" disabled></button><button class="btn sm" data-c="done">पूरा हुआ</button></div>' +
       '<div class="cam-sv" hidden><img alt=""><div class="cam-p"><div class="cam-h">' + (isRoad ? 'किस फ़ोल्डर में?' : 'उप-प्रकार / विवरण') + '</div><div class="chips" style="padding:0;flex-wrap:wrap">' +
       opts.map(function (o) { return '<button type="button" class="chip' + (o === pre ? ' on' : '') + '" data-v="' + esc(o) + '">' + esc(o) + '</button>'; }).join('') + '</div>' +
@@ -1635,9 +1640,53 @@
       if (C.geo && Date.now() - C.geo.at < 45000) return Promise.resolve(C.geo);
       return new Promise(function (r) { C.waits.push(r); setTimeout(function () { r(null); }, 8000); });
     }
-    function stop() { if (C.stream) { C.stream.getTracks().forEach(function (t) { t.stop(); }); C.stream = null; } vid.srcObject = null; sh.disabled = true; }
+    /* ऐप में: फ़ोन का असली कैमरा (RoadCam plugin) — पूरा रिज़ॉल्यूशन, लेंस वाला ज़ूम। झलक पेज के पीछे चलती है */
+    var N = IS_NATIVE && window.Capacitor.isPluginAvailable && window.Capacitor.isPluginAvailable('RoadCam') ? window.Capacitor.Plugins.RoadCam : null;
+    var zm = $('.cam-zm', el), zh = null, steps = [];
+    function zoomText(z) { return (z < 9.95 ? (Math.round(z * 10) / 10) : Math.round(z)) + '×'; }
+    function paintZoom(z) {
+      var on = 0; steps.forEach(function (s, i) { if (z >= s - 0.04) on = i; });
+      $$('button', zm).forEach(function (b, i) { b.classList.toggle('on', i === on); b.textContent = i === on ? zoomText(z) : String(steps[i]).replace(/^0/, ''); });
+    }
+    function startNative() {
+      document.documentElement.classList.add('camnat');
+      return N.start().then(function (r) {
+        if (C.shut) { N.stop(); return; }
+        C.nat = true;
+        var mn = Math.round(r.min * 10) / 10;
+        steps = (mn < 0.95 ? [mn] : []).concat([1, 2, 3, 5, 10, 30].filter(function (s) { return s === 1 || s <= r.max + 0.01; }));
+        zm.innerHTML = steps.map(function () { return '<button type="button"></button>'; }).join(''); zm.hidden = steps.length < 2;
+        $$('button', zm).forEach(function (b, i) { b.onclick = function () { N.zoomTo({ ratio: i === 0 && mn < 0.95 ? r.min : steps[i] }); }; });
+        paintZoom(1);
+        Promise.resolve(N.addListener('zoom', function (z) { paintZoom(z.ratio); })).then(function (h) { zh = h; if (C.shut && h) h.remove(); });
+        var fm = ['off', 'auto', 'on'], fi = 0, ft = ['⚡ बंद', '⚡ ऑटो', '⚡ चालू'];
+        tor.hidden = !r.flash; tor.textContent = ft[0];
+        tor.onclick = function () { fi = (fi + 1) % 3; N.flash({ mode: fm[fi] }); tor.textContent = ft[fi]; tor.classList.toggle('on', fi > 0); };
+        var ring = $('.cam-ring', el), rt = null;
+        $('.cam-tap', el).onclick = function (e) {
+          N.focus({ x: e.clientX / window.innerWidth, y: e.clientY / window.innerHeight });
+          ring.hidden = false; ring.style.left = e.clientX + 'px'; ring.style.top = e.clientY + 'px'; ring.classList.remove('go'); void ring.offsetWidth; ring.classList.add('go');
+          clearTimeout(rt); rt = setTimeout(function () { ring.hidden = true; }, 1100);
+        };
+        sh.disabled = false;
+      }, function (e) { document.documentElement.classList.remove('camnat'); throw e; });
+    }
+    function snapNative() {
+      return N.shoot().then(function (o) {
+        return fetch(window.Capacitor.convertFileSrc(o.path)).then(function (r) { if (!r.ok) throw new Error('फोटो पढ़ी नहीं जा सकी'); return r.blob(); })
+          .then(function (b) { N.done({ path: o.path }); return /jpe?g/i.test(b.type) ? b : new Blob([b], { type: 'image/jpeg' }); });
+      });
+    }
+    /* ब्राउज़र/fallback: वीडियो का फ्रेम */
+    function snapVideo() {
+      var w = vid.videoWidth, h = vid.videoHeight; if (w < 64 || h < 64) return Promise.reject(new Error('कैमरा तैयार नहीं'));
+      var cv = document.createElement('canvas'); cv.width = w; cv.height = h; cv.getContext('2d').drawImage(vid, 0, 0);
+      return new Promise(function (res, rej) { cv.toBlob(function (b) { if (b) res(b); else rej(new Error('फोटो नहीं बनी — दोबारा खींचें')); }, 'image/jpeg', 0.95); });
+    }
+    function stop() { if (C.nat) { C.nat = false; N.stop(); document.documentElement.classList.remove('camnat'); if (zh && zh.remove) zh.remove(); } if (C.stream) { C.stream.getTracks().forEach(function (t) { t.stop(); }); C.stream = null; } vid.srcObject = null; sh.disabled = true; }
     function start() {
-      if (C.stream || C.starting || C.shut) return Promise.resolve();
+      if (C.stream || C.nat || C.starting || C.shut) return Promise.resolve();
+      if (N) { var P0 = N; return startNative().catch(function (e) { if (e && e.code === 'DENIED' || C.shut) throw e; console.warn('native camera', e); P0.stop(); N = null; return start(); }); }
       C.starting = true;
       return navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 2560 }, height: { ideal: 1920 } } }).then(function (s) {
         C.starting = false;
@@ -1646,16 +1695,18 @@
         var tr = s.getVideoTracks()[0], cap = tr.getCapabilities ? tr.getCapabilities() : {};
         tor.hidden = !cap.torch; torch = false; tor.classList.remove('on');
         tor.onclick = function () { torch = !torch; tr.applyConstraints({ advanced: [{ torch: torch }] }).catch(function () {}); tor.classList.toggle('on', torch); };
-        return vid.play().catch(function () {}).then(function () { sh.disabled = !C.stream; });
+        return vid.play().catch(function () {}).then(function () {       // पहला असली फ्रेम आने पर ही शटर चालू
+          return new Promise(function (r) { var t0 = Date.now(); (function look() { if (!C.stream || vid.videoWidth >= 64 || Date.now() - t0 > 6000) r(); else setTimeout(look, 60); })(); });
+        }).then(function () { sh.disabled = !C.stream; });
       }, function (e) { C.starting = false; throw e; });
     }
-    function vis() { if (document.hidden) stop(); else start().catch(function () {}); }
+    function vis() { if (C.nat) return; if (document.hidden) stop(); else start().catch(function () {}); }
     document.addEventListener('visibilitychange', vis);
     function quit() {                      // कैमरा बंद; जो फोटो सहेजी जा रही हैं वे पूरी होंगी
       if (C.shut) return;
       C.shut = true;
-      document.removeEventListener('visibilitychange', vis); clearInterval(tick); stop(); el.remove();
-      C.q.then(function () {
+      document.removeEventListener('visibilitychange', vis); clearInterval(tick); el.remove(); document.documentElement.classList.remove('camnat'); Promise.resolve(C.jobs).then(stop);
+      Promise.resolve(C.jobs).then(function () { return C.q; }).then(function () {
         if (gw !== null) navigator.geolocation.clearWatch(gw);
         if (!C.saved) return;
         return loadData().then(function () {
@@ -1670,6 +1721,7 @@
       C.q = C.q.then(function () { return x.geoP; }).then(function (g) {
         var tag = photoTag(null, 'camera', null, x.at, g);
         if (preset.svTag) { tag.sv = preset.svTag.sv; tag.ch = x.ch; }
+        if (x.thumb) tag.th = 1;
         var name = (isRoad ? 'Road' + ctx.id : ctx.id) + '_' + localIso(x.at).replace(/[-:]/g, '').replace('T', '_') + '_' + x.n + '.jpg';
         if (tag.lat != null) {            // पता: मालूम हो तो अभी, वरना पीछे से (फोटो सहेजने में देर न हो)
           var ad = lsGet('rms_geoc', {})[tag.lat.toFixed(4) + ',' + tag.lng.toFixed(4)];
@@ -1679,31 +1731,32 @@
           ? { roadIds: ctx.id, projectId: '', projectName: '', catNo: '', catName: 'साधारण दस्तावेज़', subType: C.set || 'Site Photographs' }
           : { projectId: ctx.id, projectName: ctx.name, catNo: '7', catName: (docCats().filter(function (c) { return c.no === '7'; })[0] || {}).name || 'Site Photographs', subType: C.set, linkedProjectIds: [] };
         meta.fileName = name; meta.mimeType = 'image/jpeg'; meta.uploadedBy = 'Mobile App'; meta.photoMeta = JSON.stringify(tag);
-        return blobToBuf(x.blob).then(function (buf) { return Engine.call('upload', { meta: meta, buf: buf }); });
+        return processImage(x.blob, null).then(function (b) { return Promise.all([blobToBuf(b), x.thumb ? blobToBuf(x.thumb) : null]); })
+          .then(function (b) { return Engine.call('upload', { meta: meta, buf: b[0], thumb: b[1] }); });
       }).then(function () { C.saved++; }, function (e) { C.bad++; errToast(e); }).then(function () { C.left--; info(); });
     }
     sh.onclick = function () {
-      var w = vid.videoWidth, h = vid.videoHeight; if (!w || !h) return;
       sh.disabled = true;
       var at = new Date(), gP = geoNow(), ch = preset.svTag ? chNow() : 0, n = ++C.seq;
-      var hi = App.prefs.quality === 'high', k = Math.min(1, (hi ? 2560 : 1920) / Math.max(w, h));
-      var cv = document.createElement('canvas'); cv.width = Math.round(w * k); cv.height = Math.round(h * k);
-      cv.getContext('2d').drawImage(vid, 0, 0, cv.width, cv.height);
       var fl = $('.cam-fl', el); fl.classList.remove('go'); void fl.offsetWidth; fl.classList.add('go');
       try { if (navigator.vibrate) navigator.vibrate(25); } catch (e) {}
-      cv.toBlob(function (b) {
-        sh.disabled = !C.stream;
-        if (!b) { toast('फोटो नहीं बनी — दोबारा खींचें', 'err'); return; }
-        var x = { blob: b, at: at, geoP: gP, ch: ch, n: n };
-        var t = document.createElement('canvas'), tw = 112, s = Math.max(tw / cv.width, tw / cv.height); t.width = t.height = tw;
-        t.getContext('2d').drawImage(cv, (tw - cv.width * s) / 2, (tw - cv.height * s) / 2, cv.width * s, cv.height * s);
-        $('i', th).style.backgroundImage = 'url(' + t.toDataURL('image/jpeg', 0.7) + ')';
-        if (C.set !== null) { save(x); return; }
-        C.first = x; $('img', pan).src = URL.createObjectURL(b); pan.hidden = false;
-      }, 'image/jpeg', hi ? 0.9 : 0.85);
+      var first = C.set === null;
+      C.left++; info();                    // झलक बनते समय "पूरा हुआ" दबे तो भी यह फोटो छूटे नहीं
+      var job = (C.nat ? snapNative() : snapVideo()).then(function (b) {
+        if (!first) sh.disabled = !(C.nat || C.stream);
+        return makeThumb(b).then(function (t) { return { blob: b, thumb: t, at: at, geoP: gP, ch: ch, n: n }; });
+      }).then(function (x) {
+        C.left--;
+        if (x.thumb) { if (C.tu) URL.revokeObjectURL(C.tu); C.tu = URL.createObjectURL(x.thumb); $('i', th).style.backgroundImage = 'url(' + C.tu + ')'; }
+        if (!first) { save(x); return; }
+        sh.disabled = !(C.nat || C.stream); info();
+        if (C.shut) return;
+        C.first = x; $('img', pan).src = URL.createObjectURL(x.thumb || x.blob); pan.hidden = false; if (C.nat) N.gestures({ on: false });
+      }).catch(function (e) { C.left--; info(); sh.disabled = !(C.nat || C.stream); errToast(e); });
+      C.jobs = Promise.all([C.jobs, job]);
     };
     $$('.chip', pan).forEach(function (c) { c.onclick = function () { $$('.chip', pan).forEach(function (o) { o.classList.toggle('on', o === c); }); inp.value = c.dataset.v; }; });
-    function unpan() { URL.revokeObjectURL($('img', pan).src); pan.hidden = true; C.first = null; }
+    function unpan() { if (C.nat) N.gestures({ on: true }); URL.revokeObjectURL($('img', pan).src); pan.hidden = true; C.first = null; }
     $('[data-c=re]', el).onclick = unpan;
     $('[data-c=save]', el).onclick = function () { if (!C.first) return; C.set = inp.value.trim(); var x = C.first; unpan(); save(x); toast('सहेजी — अब खींचते जाएँ, हर फोटो अपने-आप सहेजेगी', 'ok', 2600); };
     $('[data-c=x]', el).onclick = $('[data-c=done]', el).onclick = function () { closeTop(false); };
@@ -1830,9 +1883,10 @@
                 var prep = tagP.then(function (t) {
                   tag = t;
                   var aP = t && t.lat != null ? geoAddrQuick(t.lat, t.lng, 4000) : Promise.resolve('');   // पता — internet हो तो अभी
-                  return Promise.all([aP, isI || camDoc ? processImage(f, null) : f]).then(function (r) { if (r[0] && tag) tag.addr = r[0]; return r[1]; });
+                  return Promise.all([aP, isI || camDoc ? processImage(f, null, camDoc ? 'high' : '') : f]).then(function (r) { if (r[0] && tag) tag.addr = r[0]; return r[1]; });
                 });
-                return prep.then(function (blob) {
+                var thb = null;
+                return prep.then(function (b) { return isI && tag ? makeThumb(b).then(function (t) { if (t) { thb = t; tag.th = 1; } return b; }) : b; }).then(function (blob) {
                   var base = isRoad ? 'Road' + ctx.id : ctx.id;
                   var name = isI ? base + '_' + stamp() + (files.length > 1 ? '_' + (i + 1) : '') + '.jpg' : f.name;
                   var meta = isRoad
@@ -1844,7 +1898,7 @@
                   if (note) meta.docNote = note;
                   if (tag && tag.lat != null && !tag.addr) addrTodoAdd(name);   // पता बाद में (internet आने पर)
                   // Android WebView: Blob सीधे नहीं — bytes भेजो (InvalidBlob से बचाव)
-                  return blobToBuf(blob).then(function (buf) { return Engine.call('upload', { meta: meta, buf: buf }); });
+                  return Promise.all([blobToBuf(blob), thb ? blobToBuf(thb) : null]).then(function (b) { return Engine.call('upload', { meta: meta, buf: b[0], thumb: b[1] }); });
                 }).then(function () {
                   done++;
                   $('#up-prog i', h.el).style.width = Math.round(done / files.length * 100) + '%';
@@ -1883,9 +1937,26 @@
     });
   }
 
+  /* सूची/ग्रिड के लिए छोटी झलक (~30 KB) — मूल फोटो के साथ ही _t.jpg नाम से जाती है */
+  function makeThumb(blob) {
+    if (!window.createImageBitmap) return Promise.resolve(null);
+    return createImageBitmap(blob, { resizeWidth: 480, resizeQuality: 'medium', imageOrientation: 'from-image' }).then(function (bm) {
+      var cv = document.createElement('canvas'); cv.width = bm.width; cv.height = bm.height;
+      cv.getContext('2d').drawImage(bm, 0, 0); if (bm.close) bm.close();
+      return new Promise(function (r) { cv.toBlob(r, 'image/jpeg', 0.74); });
+    }).catch(function () { return null; });
+  }
+  function hasThumb(d) { return /"th"\s*:\s*1/.test(S(d && d.Photo_Meta)); }
+  function thumbUrl(l) { return S(l).split('?')[0].replace(/[^\/]*$/, '_t.jpg'); }
+  function thumbImg(d, l) {
+    return hasThumb(d) ? '<img alt="" loading="lazy" decoding="async" src="' + esc(thumbUrl(l)) + '" data-full="' + esc(l) + '" onerror="this.onerror=null;this.src=this.dataset.full">'
+      : '<img alt="" loading="lazy" decoding="async" src="' + esc(l) + '">';
+  }
   /* फोटो: आकार छोटा (जल्दी अपलोड, कम data) + वैकल्पिक मुहर */
-  function processImage(file, mark) {
-    var max = App.prefs.quality === 'high' ? 2560 : 1920, q = App.prefs.quality === 'high' ? 0.9 : 0.82;
+  function processImage(file, mark, ql) {
+    ql = ql || App.prefs.quality;
+    if (ql === 'orig' && !mark && /jpe?g/i.test(file.type)) return Promise.resolve(file);      // कैमरे की फ़ाइल जस की तस
+    var max = ql === 'orig' ? 8192 : ql === 'high' ? 2560 : 1920, q = ql === 'orig' ? 0.95 : ql === 'high' ? 0.9 : 0.82;
     var bmpP = window.createImageBitmap ? createImageBitmap(file, { imageOrientation: 'from-image' }).catch(function () { return createImageBitmap(file); }) : Promise.reject();
     return bmpP.catch(function () {
       return new Promise(function (res, rej) { var im = new Image(); im.onload = function () { res(im); }; im.onerror = rej; im.src = URL.createObjectURL(file); });
@@ -2015,7 +2086,7 @@
     return Promise.resolve();
   }
 
-  /* ── RPMS मुहर: ऊपर-दाएँ सड़क/मार्ग ID/चैनेज (अलग रंग), नीचे-बाएँ GPS-कैमरा जैसी काली पट्टी + RPMS लोगो ──
+  /* ── RPMS मुहर: ऊपर-दाएँ सड़क/चैनेज (अलग रंग; मार्ग ID नहीं लिखते), नीचे-बाएँ GPS-कैमरा जैसी काली पट्टी + RPMS लोगो ──
      o = { name, rid, chain, addr, lat, lng, when, topColor, topBg:'navy|black|white|none' } */
   var RPMS_TOP_COLORS = [['#FFC83D', 'पीला'], ['#FF8A1F', 'नारंगी'], ['#FFFFFF', 'सफ़ेद'], ['#7CFC9A', 'हरा'], ['#6FD3FF', 'आसमानी']];
   var RPMS_TOP_BGS = [['navy', 'गहरा नीला'], ['black', 'काला'], ['white', 'सफ़ेद'], ['none', 'बिना पृष्ठभूमि']];
@@ -2064,14 +2135,14 @@
     var tl = [];
     var col = o.topColor || '#FFC83D', bg = o.topBg || 'navy';
     if (bg === 'white' && col.toUpperCase() === '#FFFFFF') col = '#15366a';
-    var f1 = Math.round(36 * u), f2 = Math.round(28 * u), maxW = cw * 0.56;
-    g.font = '800 ' + f1 + 'px ' + HF;
-    if (o.name) rpmsWrap(g, o.name, maxW, 2).forEach(function (l) { tl.push([l, '800 ' + f1 + 'px ' + HF, f1]); });
-    if (o.rid) tl.push(['मार्ग ID: ' + o.rid, '700 ' + f2 + 'px ' + HF, f2]);
+    var f1 = Math.round(26 * u), f2 = Math.round(21 * u), maxW = cw * 0.46;
+    g.font = '700 ' + f1 + 'px ' + HF;
+    if (o.name && g.measureText(o.name).width > maxW * 1.7) { f1 = Math.round(21 * u); f2 = Math.round(19 * u); g.font = '700 ' + f1 + 'px ' + HF; }   // बहुत लंबा नाम → और छोटा
+    if (o.name) rpmsWrap(g, o.name, maxW, 3).forEach(function (l) { tl.push([l, '700 ' + f1 + 'px ' + HF, f1]); });
     if (o.chain) tl.push(['चैनेज: ' + o.chain, '700 ' + f2 + 'px ' + HF, f2]);
     if (tl.length) {
       var w = 0; tl.forEach(function (l) { g.font = l[1]; w = Math.max(w, g.measureText(l[0]).width); });
-      var pad = Math.round(16 * u), gap = Math.round(6 * u), bar = Math.round(7 * u);
+      var pad = Math.round(11 * u), gap = Math.round(5 * u), bar = Math.round(5 * u);
       var h = tl.reduce(function (a, l) { return a + l[2] * 1.32; }, 0) - gap + pad * 2;
       var bw = w + pad * 2 + bar, bx = cw - m - bw, by = m;
       if (bg !== 'none') {
@@ -2231,7 +2302,7 @@
     function card(x) {
       var l = S(x.d.Drive_Link), pm = /^pending:\/\/(.+)$/.exec(l), on = !!st.sel[x.id], tg = x.tag;
       return '<button class="gcard' + (on ? ' on' : '') + '" data-gid="' + esc(x.id) + '"><div class="gth">' +
-        (pm ? '<img alt="" data-pend="' + esc(pm[1]) + '">' : '<img alt="" loading="lazy" decoding="async" src="' + esc(l) + '">') +
+        (pm ? '<img alt="" data-pend="' + esc(pm[1]) + '">' : thumbImg(x.d, l)) +
         (x.ch != null ? '<span class="gch' + (x.est ? ' est' : '') + '">' + (x.est ? '≈ ' : '') + esc(fmtCh(x.ch)) + '</span>' : '') +
         (pm ? '<span class="gpend">' + ic('clock', 'xs') + 'सिंक बाकी</span>' : '') +
         (st.selMode ? '<span class="gck">' + (on ? ic('ok', 'xs') : '') + '</span>' : '') + '</div>' +
@@ -2365,7 +2436,7 @@
       '<div class="stprev"><canvas id="st-cv"></canvas><div class="muted" id="st-msg">फोटो लोड हो रही है…</div></div>' +
       '<div class="stsec">ऊपर दाएँ — अलग रंग में</div>' +
       '<div class="field"><label for="st-1">सड़क का नाम</label><input id="st-1" value="' + esc(def.name) + '"></div>' +
-      '<div class="row mt12"><div class="field grow"><label for="st-2">मार्ग ID</label><input id="st-2" value="' + esc(def.rid) + '"></div>' +
+      '<div class="row mt12">' +
       '<div class="field grow"><label for="st-ch">चैनेज</label><input id="st-ch" value="' + esc(def.chain) + '" placeholder="जैसे 2+350"></div></div>' +
       '<div class="field mt12"><label>अक्षरों का रंग</label><div class="chips stcol" id="st-tc" style="padding:0">' + RPMS_TOP_COLORS.map(function (c) { return '<button type="button" class="chip" data-v="' + c[0] + '"><i style="background:' + c[0] + '"></i>' + c[1] + '</button>'; }).join('') + '</div></div>' +
       '<div class="field mt12"><label>पृष्ठभूमि</label><div class="chips" id="st-bg" style="padding:0">' + RPMS_TOP_BGS.map(function (c) { return '<button type="button" class="chip" data-v="' + c[0] + '">' + c[1] + '</button>'; }).join('') + '</div></div>' +
@@ -2384,7 +2455,7 @@
         function opts() {
           var dv = $('#st-d', h.el).value, tv = $('#st-tm', h.el).value, la = null, lo = null;
           if (gEl.classList.contains('on')) { la = parseFloat($('#st-la', h.el).value); lo = parseFloat($('#st-lo', h.el).value); if (!isFinite(la) || !isFinite(lo)) la = lo = null; }
-          return { name: $('#st-1', h.el).value.trim(), rid: $('#st-2', h.el).value.trim(), chain: $('#st-ch', h.el).value.trim(),
+          return { name: $('#st-1', h.el).value.trim(), rid: def.rid, chain: $('#st-ch', h.el).value.trim(),
             addr: $('#st-pl', h.el).value.trim(), lat: la, lng: lo, when: rpmsWhen(dv, tv, tag.tz), topColor: pref.topColor, topBg: pref.topBg };
         }
         function paint() {
@@ -3261,7 +3332,7 @@
       '<button class="item" data-go="/sync"><div class="av ' + (n ? 'amber' : 'green') + '">' + ic('sync', 's') + '</div><div class="bd"><div class="t1">सिंक केंद्र</div><div class="t2"><span>' + (n ? n + ' बदलाव बाकी' : 'सब सिंक है') + '</span><span class="meta-dot">आख़िरी: ' + ago(st.lastSync) + '</span></div></div>' + ic('chev', 'chev s') + '</button></div>' +
       '<div class="sec-title">फोटो सेटिंग</div><div class="card pad">' +
       '<div class="muted" style="font-size:13px;margin-bottom:10px">फोटो पर कुछ नहीं छपता — तारीख-समय व GPS टैग के रूप में सहेजे जाते हैं। ज़रूरत पर फोटो खोलकर ' + ic('download', 'xs') + ' "मुहर के साथ डाउनलोड" करें।</div>' +
-      '<div class="field"><label>फोटो गुणवत्ता</label><div class="chips" id="m-q" style="padding:0"><button class="chip ' + (App.prefs.quality !== 'high' ? 'on' : '') + '" data-v="normal">सामान्य (तेज़ अपलोड)</button><button class="chip ' + (App.prefs.quality === 'high' ? 'on' : '') + '" data-v="high">उच्च</button></div></div></div>' +
+      '<div class="field"><label>फोटो गुणवत्ता</label><div class="chips" id="m-q" style="padding:0;flex-wrap:wrap">' + [['orig', 'मूल — कैमरे जैसी'], ['high', 'उच्च'], ['normal', 'सामान्य (तेज़ अपलोड)']].map(function (o) { return '<button class="chip ' + (App.prefs.quality === o[0] ? 'on' : '') + '" data-v="' + o[0] + '">' + o[1] + '</button>'; }).join('') + '</div><div class="muted" style="font-size:12px;margin-top:6px">मूल: पूरी साफ़ फोटो, लगभग 3–6 MB प्रति फोटो · सामान्य: लगभग 0.5 MB</div></div></div>' +
       '<div class="sec-title">अन्य</div><div class="list">' +
       (site ? '<button class="item" id="m-web"><div class="av">' + ic('globe', 's') + '</div><div class="bd"><div class="t1">वेबसाइट खोलें</div><div class="t2"><span>' + esc(site.replace(/^https?:\/\//, '')) + '</span></div></div>' + ic('open', 'chev s') + '</button>' : '') +
       apkItem() +
@@ -3493,7 +3564,7 @@
             chain = chain.then(function () {
               $('#pd-pt', h.el).textContent = 'सहेजा जा रहा है ' + (i + 1) + '/' + files.length + ' — ' + f.name;
               var isI = /^image\//.test(f.type) && !/gif|svg/.test(f.type);
-              return (isI ? processImage(f, null) : Promise.resolve(f)).then(function (b) { return blobToBuf(b); }).then(function (buf) {
+              return (isI ? processImage(f, null, 'high') : Promise.resolve(f)).then(function (b) { return blobToBuf(b); }).then(function (buf) {
                 var name = isI ? f.name.replace(/\.[^.]+$/, '') + '.jpg' : f.name;
                 return Engine.call('upload', { fn: 'uploadPersonalDoc', buf: buf, meta: { subject: files.length > 1 ? sub + ' (' + (i + 1) + ')' : sub, issueDate: dt ? toDMY(dt) : '', fileName: name, mimeType: isI ? 'image/jpeg' : (f.type || 'application/octet-stream') } });
               });
@@ -3648,7 +3719,7 @@
       var fp = Promise.resolve();
       if (st.file) {
         var f = st.file, isI = /^image\//.test(f.type) && !/gif|svg/.test(f.type);
-        fp = (isI ? processImage(f, null) : Promise.resolve(f)).then(function (b) { return blobToBuf(b); }).then(function (buf) {
+        fp = (isI ? processImage(f, null, 'high') : Promise.resolve(f)).then(function (b) { return blobToBuf(b); }).then(function (buf) {
           var name = isI ? 'आदेश_' + stamp() + '.jpg' : f.name;
           return Engine.call('upload', { fn: 'uploadTaskFile', buf: buf, meta: { fileName: name, mimeType: isI ? 'image/jpeg' : (f.type || 'application/octet-stream') } }).then(function (r) {
             if (!r || !r.success) throw new Error((r && r.msg) || 'फ़ाइल नहीं जुड़ी');

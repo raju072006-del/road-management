@@ -774,16 +774,18 @@ async function uploadFiles(manual) {
     }
     if (rec.err && !manual && Date.now() < (rec.next || 0)) { bad++; continue; }
     try {
-      var sblob = storedBlob(await IDB.get('files', tmp));
+      var srec = await IDB.get('files', tmp), sblob = storedBlob(srec);
       if (!sblob) { addLog('error', 'फ़ाइल फ़ोन में नहीं मिली, इसलिए छोड़ी: ' + rec.name); dropFileOps(tmp); await saveOutbox(); emitChanged('drop'); continue; }
       ENG.progress = { label: rec.name, index: i + 1, total: ids.length, frac: 0 };
       emitStatus();
-      var sig = await api('signUpload', { name: keyName(rec.name) });
+      var sig = await api('signUpload', { name: keyName(rec.name), thumb: !!srec.thumb });
       var lastEmit = 0;
       await putBlob(sig.uploadUrl, sblob, rec.mime, function (f) {
         if (ENG.progress) ENG.progress.frac = f;
         var t = Date.now(); if (t - lastEmit > 400) { lastEmit = t; emitStatus(); }
       });
+      // छोटी झलक — न जा सके तो भी फोटो नहीं रुकती (सूची में पूरी फोटो दिख जाती है)
+      if (srec.thumb && sig.thumbUrl) await putBlob(sig.thumbUrl, new Blob([srec.thumb], { type: 'image/jpeg' }), 'image/jpeg').catch(function () {});
       var reg = await api('registerFile', { id: sig.id, path: sig.path, name: rec.name, folder: rec.folder, mime: rec.mime, size: sblob.size });
       netErr = 0;
       if (!fileUsed(ref)) {                                         // अपलोड के बीच ही हटा दी गई
@@ -1034,7 +1036,7 @@ var handlers = {
     var buf = a.buf || (a.blob ? await a.blob.arrayBuffer() : null);
     if (!buf || !buf.byteLength) throw new Error('फ़ाइल खाली है या पढ़ी नहीं जा सकी');
     var size = buf.byteLength;
-    await IDB.put('files', tmp, { buf: buf, name: a.meta.fileName, mime: a.meta.mimeType });
+    await IDB.put('files', tmp, { buf: buf, thumb: a.thumb || null, name: a.meta.fileName, mime: a.meta.mimeType });
     self.__PENDING = { tmpId: tmp, size: size, name: a.meta.fileName, mime: a.meta.mimeType };
     var res;
     try {
@@ -1068,6 +1070,7 @@ var handlers = {
 
   pendingBlob: async function (a) {
     var r = await IDB.get('files', a.id);
+    if (r && a.thumb && r.thumb) return { blob: new Blob([r.thumb], { type: 'image/jpeg' }), name: r.name, mime: 'image/jpeg' };
     return r ? { blob: storedBlob(r), name: r.name, mime: r.mime } : null;
   },
 

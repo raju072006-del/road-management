@@ -108,6 +108,13 @@ const rpc = (fn, params) => sb('/rest/v1/rpc/' + fn, {
   body: JSON.stringify(params || {})
 });
 const encPath = (p) => p.split('/').map(encodeURIComponent).join('/');
+// Storage की key में सिर्फ़ अंग्रेज़ी अक्षर/अंक चलते हैं — हिन्दी नाम पर Storage 400 (InvalidKey) देता है।
+// असली नाम (हिन्दी सहित) files-टेबल और शीट के File_Name में जस का तस रहता है।
+const safeKey = (name) => {
+  const m = /^(.*?)(\.[A-Za-z0-9]{1,8})?$/s.exec(String(name || ''));
+  const base = (m[1] || '').replace(/[^A-Za-z0-9._-]+/g, '_').replace(/_{2,}/g, '_').replace(/^[._-]+|[._-]+$/g, '').slice(0, 80);
+  return (base || 'file') + (m[2] || '').toLowerCase();
+};
 
 // ── app_users (Admin-managed) — scrypt password hashing ──
 const makeSalt = () => crypto.randomBytes(16).toString('hex');
@@ -455,7 +462,7 @@ export default async (req) => {
         const id = crypto.randomUUID();
         const name = String(a.name || 'file');
         const mime = String(a.mime || 'application/octet-stream');
-        const safe = name.replace(/[\/\\#?%]/g, '_');
+        const safe = safeKey(name);
         const p = 'f/' + id + '/' + safe;
         const bytes = Buffer.from(String(a.base64 || ''), 'base64');
         await sb('/storage/v1/object/' + BUCKET + '/' + encPath(p), {
@@ -470,7 +477,7 @@ export default async (req) => {
       case 'signUpload': {
         const id = crypto.randomUUID();
         const name = String(a.name || 'file');
-        const safe = name.replace(/[\/\\#?%]/g, '_');
+        const safe = safeKey(name);
         const p = 'f/' + id + '/' + safe;
         const r = await sb('/storage/v1/object/upload/sign/' + BUCKET + '/' + encPath(p), { method: 'POST' });
         const rawUrl = (r && r.url) || '';
@@ -514,7 +521,7 @@ export default async (req) => {
         if (!src || !src.id) return json({ ok: false, error: 'file नहीं मिली' }, 404);
         const nid = crypto.randomUUID();
         const name = String(a.name || src.name);
-        const safe = name.replace(/[\/\\#?%]/g, '_');
+        const safe = safeKey(name);
         const dst = 'f/' + nid + '/' + safe;
         await sb('/storage/v1/object/copy', {
           method: 'POST',

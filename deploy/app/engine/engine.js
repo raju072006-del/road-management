@@ -663,15 +663,16 @@ function scheduleSync(ms) {
 var _syncP = null;
 function sync(opt) {
   opt = opt || {};
-  if (_syncP) return _syncP;
+  if (_syncP) { ENG.again = true; return _syncP; }     // चलते सिंक के बीच नया बदलाव → ख़त्म होते ही फिर
   if (!ENG.meta.token || !ENG.meta.api) return Promise.resolve(status());
   if (ENG.needLogin) return Promise.resolve(status());
   ENG.syncing = true; ENG.lastError = ''; emitStatus();
   _syncP = (async function () {
     try {
-      await uploadFiles();
+      var bad = await uploadFiles(!!opt.manual);      // कोई एक फ़ाइल अटके तो भी बाकी सब आगे बढ़ता है
       await pushOutbox();
       await pull(!!opt.force);
+      if (bad) { ENG.lastError = bad + ' फ़ाइल नहीं जा सकी — सिंक केंद्र में देखें'; scheduleSync(120000); }
       ENG.meta.lastSync = Date.now();
       ENG.backoff = 0;
       ENG.online = true;
@@ -689,6 +690,7 @@ function sync(opt) {
     } finally {
       ENG.syncing = false; ENG.progress = null; ENG.pushingUpTo = 0;
       _syncP = null;
+      if (ENG.again) { ENG.again = false; if (!ENG.needLogin && ENG.online) scheduleSync(400); }
       emitStatus();
     }
     return status();
@@ -703,36 +705,111 @@ function storedBlob(r) {
   return r.blob || null;
 }
 
-async function uploadFiles() {
-  var ids = Object.keys(ENG.files);
-  if (!ids.length) return;
-  // कौन-सी फ़ाइलें अभी भी किसी पंक्ति में जुड़ी हैं? (हटाई गई पंक्ति की फ़ाइल upload न करो)
-  var blobText = JSON.stringify(ENG.outbox);
+/* op में (लिखे जाने वाले हिस्से में) अभी अपलोड न हुई फ़ाइल? — m (पुरानी पंक्ति) नहीं देखते */
+function opText(op) { return JSON.stringify([op.raw || 0, op.cells || 0]); }
+function opPending(op) { return opText(op).indexOf('pending://') >= 0; }
+function fileUsed(ref) { return ENG.outbox.some(function (o) { return opText(o).indexOf(ref) >= 0; }); }
+/* storage key के लिए सादा अंग्रेज़ी नाम (असली नाम registerFile व शीट में रहता है) */
+function keyName(n) {
+  var m = /^([\s\S]*?)(\.[A-Za-z0-9]{1,8})?$/.exec(String(n || ''));
+  return ((m[1] || '').replace(/[^A-Za-z0-9._-]+/g, '_').replace(/^[._-]+|[._-]+$/g, '').slice(0, 80) || 'file') + (m[2] || '').toLowerCase();
+}
+
+/* सिंक से पहले ही हटाई गई पंक्ति (जिसकी फ़ाइल अभी गई नहीं) — सर्वर ने उसे देखा ही नहीं,
+   इसलिए जोड़ना + बदलना + हटाना तीनों रद्द, और फ़ाइल भी भूल जाओ */
+function pruneDeleted() {
+  if (ENG.pushingUpTo) return;
+  for (var i = 0; i < ENG.outbox.length; i++) {
+    var ob = ENG.outbox, a = ob[i];
+    if (a.t !== 'append' || !opPending(a)) continue;
+    var key = trimS(a.raw[0]), end = -1, dropEnd = false;
+    for (var j = i + 1; j < ob.length; j++) {
+      var o = ob[j];
+      if (o.s !== a.s) continue;
+      if (o.t === 'del' && key !== '' && o.k === key) { end = j; dropEnd = true; break; }
+      if (o.t === 'delWhere') { var ci = a.h.indexOf(o.c); if (ci >= 0 && S(a.raw[ci]) === o.v) { end = j; break; } }
+      if (o.t === 'deleteSheet' || o.t === 'clearSheet') { end = j; break; }
+    }
+    if (end < 0) continue;
+    var gone = [];
+    ENG.outbox = ob.filter(function (x, n) {
+      var rm = n === i || (n > i && n < end && x.t === 'set' && x.s === a.s && x.k === key) || (n === end && dropEnd);
+      if (rm) gone.push(x);
+      return !rm;
+    });
+    forgetFiles(gone);
+    i--;
+  }
+}
+function forgetFiles(ops) {
+  var m = ops.map(opText).join(' ').match(/pending:\/\/[A-Za-z0-9-]+/g) || [];
+  m.forEach(function (ref) { if (!fileUsed(ref)) dropPendingFile(ref.slice(10)); });
+}
+
+/* अटकी फ़ाइल छोड़ दो: दस्तावेज़/फोटो की पंक्ति ही हटेगी; आदेश आदि की पंक्ति बिना फ़ाइल के रहेगी */
+var FILE_ROWS = { '4_Documents': 1, '15_Personal_Docs': 1 };
+function dropFileOps(tmp) {
+  var ref = 'pending://' + tmp, keys = {};
+  ENG.outbox.forEach(function (o) { if (o.t === 'append' && FILE_ROWS[o.s] && opText(o).indexOf(ref) >= 0) keys[o.s + '|' + trimS(o.raw[0])] = 1; });
+  ENG.outbox = ENG.outbox.filter(function (o) { return !keys[o.s + '|' + (o.raw ? trimS(o.raw[0]) : S(o.k))]; });
+  replaceEverywhere(ref, '');
+  dropPendingFile(tmp);
+  rebuildWork();
+}
+
+/* हर फ़ाइल अलग: एक में त्रुटि आए तो उसे छोड़कर अगली। लौटाता है — कितनी नहीं जा सकीं */
+async function uploadFiles(manual) {
+  pruneDeleted();
+  // पंक्ति में ज़िक्र है पर फ़ाइल फ़ोन में रही ही नहीं (पहले हटाई गई) → उसे मत ढूँढो
+  (ENG.outbox.map(opText).join(' ').match(/pending:\/\/[A-Za-z0-9-]+/g) || []).forEach(function (r) { if (!ENG.files[r.slice(10)]) dropFileOps(r.slice(10)); });
+  var ids = Object.keys(ENG.files), bad = 0, netErr = 0;
   for (var i = 0; i < ids.length; i++) {
     var tmp = ids[i], rec = ENG.files[tmp];
+    if (!rec) continue;                                             // इसी बीच हटा दी गई
     var ref = 'pending://' + tmp;
-    if (blobText.indexOf(ref) < 0) { dropPendingFile(tmp); await saveOutbox(); continue; }
-    var stored = await IDB.get('files', tmp);
-    var sblob = storedBlob(stored);
-    if (!sblob) { addLog('error', 'फ़ाइल फ़ोन में नहीं मिली: ' + rec.name); dropPendingFile(tmp); continue; }
-    ENG.progress = { label: rec.name, index: i + 1, total: ids.length, frac: 0 };
-    emitStatus();
-    var sig = await api('signUpload', { name: rec.name });
-    var lastEmit = 0;
-    await putBlob(sig.uploadUrl, sblob, rec.mime, function (f) {
-      ENG.progress.frac = f;
-      var t = Date.now(); if (t - lastEmit > 400) { lastEmit = t; emitStatus(); }
-    });
-    var reg = await api('registerFile', { id: sig.id, path: sig.path, name: rec.name, folder: rec.folder, mime: rec.mime, size: sblob.size });
-    var url = (reg && reg.url) || '';
-    // outbox + local copy में pending:// → असली URL
-    replaceEverywhere(ref, url);
-    delete ENG.files[tmp];
-    await IDB.del('files', tmp);
-    await saveOutbox();
-    addLog('ok', 'फ़ाइल अपलोड: ' + rec.name);
+    if (!fileUsed(ref)) {
+      // किसी पंक्ति में नहीं: हटाई जा चुकी (या पंक्ति अभी बन रही है — इसलिए थोड़ा रुककर)
+      if (!(Date.now() - Date.parse(rec.created) < 10 * 60000)) { dropPendingFile(tmp); await saveOutbox(); }
+      continue;
+    }
+    if (rec.err && !manual && Date.now() < (rec.next || 0)) { bad++; continue; }
+    try {
+      var sblob = storedBlob(await IDB.get('files', tmp));
+      if (!sblob) { addLog('error', 'फ़ाइल फ़ोन में नहीं मिली, इसलिए छोड़ी: ' + rec.name); dropFileOps(tmp); await saveOutbox(); emitChanged('drop'); continue; }
+      ENG.progress = { label: rec.name, index: i + 1, total: ids.length, frac: 0 };
+      emitStatus();
+      var sig = await api('signUpload', { name: keyName(rec.name) });
+      var lastEmit = 0;
+      await putBlob(sig.uploadUrl, sblob, rec.mime, function (f) {
+        if (ENG.progress) ENG.progress.frac = f;
+        var t = Date.now(); if (t - lastEmit > 400) { lastEmit = t; emitStatus(); }
+      });
+      var reg = await api('registerFile', { id: sig.id, path: sig.path, name: rec.name, folder: rec.folder, mime: rec.mime, size: sblob.size });
+      netErr = 0;
+      if (!fileUsed(ref)) {                                         // अपलोड के बीच ही हटा दी गई
+        dropPendingFile(tmp); await saveOutbox();
+        await api('deleteFile', { id: sig.id }).catch(function () {});
+        continue;
+      }
+      // outbox + local copy में pending:// → असली URL
+      replaceEverywhere(ref, (reg && reg.url) || '');
+      delete ENG.files[tmp];
+      await IDB.del('files', tmp);
+      await saveOutbox();
+      addLog('ok', 'फ़ाइल अपलोड: ' + rec.name);
+    } catch (e) {
+      if (e.auth) throw e;
+      if (e.net && (++netErr >= 2 || self.navigator.onLine === false)) throw e;   // सच में internet नहीं
+      bad++;
+      rec.err = e.message || String(e);
+      rec.tries = (rec.tries || 0) + 1;
+      rec.next = e.net ? 0 : Date.now() + Math.min(60000 * Math.pow(2, rec.tries - 1), 30 * 60000);
+      addLog('error', rec.name + ' — ' + rec.err + ' (बाकी फ़ाइलें नहीं रुकेंगी)');
+      await saveOutbox();
+    }
   }
   ENG.progress = null;
+  return bad;
 }
 function replaceEverywhere(from, to) {
   function fix(v) { return (typeof v === 'string' && v.indexOf(from) >= 0) ? v.split(from).join(to) : v; }
@@ -749,38 +826,48 @@ function replaceEverywhere(from, to) {
 
 async function pushOutbox() {
   if (!ENG.outbox.length) return;
+  var held = {}, heldOps = [];
+  // जिस पंक्ति की फ़ाइल अभी नहीं गई — वह पंक्ति और उसी के आगे के बदलाव रुकें; बाकी सब जाएँ
+  function keyOf(op) { return op.s + '|' + (op.raw ? trimS(op.raw[0]) : S(op.k)); }
+  function mustHold(op) {
+    if (opPending(op)) return true;
+    if (op.t === 'set' || op.t === 'del' || op.t === 'append') return !!held[keyOf(op)];
+    if (op.t === 'delWhere') return heldOps.some(function (h) { if (h.s !== op.s || !h.raw) return false; var ci = h.h ? h.h.indexOf(op.c) : -1; return ci >= 0 && S(h.raw[ci]) === op.v; });
+    if (op.t === 'deleteSheet' || op.t === 'clearSheet') return heldOps.some(function (h) { return h.s === op.s; });
+    return false;
+  }
+  if (ENG.outbox.every(opPending)) return;
   var server = (await api('loadAll', { ss: 'main' }, { timeout: 90000 })) || {};
-  ENG.pushingUpTo = ENG.outbox.length;            // इस बार इतने ops; बीच में नए आएँ तो अगली बार
-  var total = ENG.pushingUpTo, sent = 0;
+  var queue = ENG.outbox.slice();                  // इस बार इतने ops; बीच में नए आएँ तो अगली बार
+  ENG.pushingUpTo = queue.length;
+  var total = queue.length, sent = 0, at = 0;
   ENG.progress = { label: 'बदलाव भेजे जा रहे हैं', index: 0, total: total, frac: 0 };
   emitStatus();
-  while (ENG.pushingUpTo > 0) {
+  while (at < queue.length) {
     // छोटे समूह: एक server-call (batch) में कई ops
-    var calls = [], used = 0, blocked = false;
-    while (used < ENG.pushingUpTo && used < 12 && calls.length < 30) {
-      var op = ENG.outbox[used];
-      if (JSON.stringify(op).indexOf('pending://') >= 0) { blocked = true; break; }   // फ़ाइल अभी upload नहीं हुई
+    var calls = [], batch = [];
+    while (at < queue.length && batch.length < 12 && calls.length < 30) {
+      var op = queue[at++];
+      if (mustHold(op)) { held[keyOf(op)] = 1; heldOps.push(op); continue; }
       var res = applyOp(server, op, function (c) { calls.push(c); }, { serverMode: true, sheet: op.s });
       if (res.skipped && res.skipped !== 'already applied' && res.skipped !== 'exists') addLog('skip', 'छोड़ा (' + op.s + '): ' + res.skipped);
       if (res.remap) {
-        remapOps(ENG.outbox.slice(used + 1), res.remap);
+        remapOps(ENG.outbox.slice(ENG.outbox.indexOf(op) + 1), res.remap);
         addLog('warn', res.remap.col + ' "' + res.remap.old + '" पहले ही किसी और ने ले ली थी — नई ID "' + res.remap.neu + '" दी गई');
         self.postMessage({ type: 'toast', msg: 'ID बदली: ' + res.remap.old + ' → ' + res.remap.neu + ' (टकराव)' });
       }
-      used++;
+      batch.push(op);
     }
-    if (!used) break;
+    if (!batch.length) continue;
     await execCalls(calls);
-    ENG.outbox.splice(0, used);
-    ENG.pushingUpTo -= used;
-    sent += used;
+    batch.forEach(function (o) { var x = ENG.outbox.indexOf(o); if (x >= 0) { ENG.outbox.splice(x, 1); ENG.pushingUpTo--; } });
+    sent += batch.length;
     ENG.progress.index = sent; ENG.progress.frac = sent / total;
     await saveOutbox();
     emitStatus();
-    if (blocked) break;
   }
   ENG.pushingUpTo = 0;
-  addLog('ok', sent + ' बदलाव सर्वर पर पहुँचे');
+  if (sent) addLog('ok', sent + ' बदलाव सर्वर पर पहुँचे');
 }
 
 async function pull(force) {
@@ -822,6 +909,7 @@ var ALLOWED = {
   saveSurvey: 1, deleteSurvey: 1, saveSurveyPoint: 1, deleteSurveyPoint: 1,
   setPhotoAddress: 1,
   saveTask: 1, setTaskStatus: 1, deleteTask: 1, addAllotment: 1, deletePersonalDoc: 1,
+  setProjRoadStatus: 1,
   addOfficerOFC: 1, ofcSaveRecord: 1, ofcLinkRoadOfficer: 1, ofcUnlinkRoadOfficer: 1
 };
 /* फ़ाइल के साथ चलने वाले functions (फ़ाइल पहले फ़ोन में, फिर सिंक) */
@@ -931,6 +1019,7 @@ var handlers = {
 
   call: async function (a) {
     var res = callCode(a.fn, a.args);
+    pruneDeleted();
     await saveOutbox();
     emitStatus();
     scheduleSync(1200);
@@ -985,7 +1074,14 @@ var handlers = {
   sync: async function (a) {
     if (ENG.timer) { clearTimeout(ENG.timer); ENG.timer = null; }
     ENG.backoff = 0;
-    return sync({ force: a && a.force });
+    return sync({ force: a && a.force, manual: true });
+  },
+
+  /* अटकी हुई एक फ़ाइल छोड़ना (सिंक केंद्र से) */
+  dropFile: async function (a) {
+    if (_syncP) { try { await _syncP; } catch (e) {} }
+    if (ENG.files[a.id]) { addLog('warn', 'फ़ाइल छोड़ी गई: ' + ENG.files[a.id].name); dropFileOps(a.id); await saveOutbox(); ENG.lastError = ''; emitStatus(); emitChanged('drop'); scheduleSync(300); }
+    return status();
   },
 
   setOnline: async function (a) {

@@ -112,8 +112,7 @@
     if (!d || !isImg(d.File_Name)) return false;
     var pm = String(d.Photo_Meta || '');
     if (/"doc"\s*:\s*1/.test(pm)) return false;
-    if (parseTag(d)) return true;
-    var c = S(d.Category_No);
+    var c = S(d.Category_No);          // Site Photographs (7) या सड़क की फोटो; बाकी श्रेणियाँ हमेशा दस्तावेज़
     return !c || c === '7';
   }
   function fileKind(name) {
@@ -193,8 +192,9 @@
     (D.projRoads || []).forEach(function (pr) {
       var p = X.proj[S(pr.Project_ID)], rid = S(pr.Road_ID); if (!p || !rid) return;
       var ps = S(p.Status), rs = S(pr.Road_Status);
+      if (rs === 'Completed') return;            // इस सड़क का काम पूरा — परियोजना चलती रहे तब भी
       var w = X.work[rid] || (X.work[rid] = { run: [], pend: [] });
-      if (ps === 'Running' && rs !== 'Completed') w.run.push(p);
+      if (ps === 'Running') w.run.push(p);
       else if (ps === 'Pending' || (rs === 'Pending' && ps !== 'Completed' && ps !== 'Dumped')) w.pend.push(p);
     });
     (D.surveys || []).forEach(function (s) {
@@ -1068,18 +1068,22 @@
         ['ठेकेदार', p.Contractor_Name], ['ठेकेदार फ़ोन', p.Contractor_Phone], ['अनुबंध संख्या', p.Contract_No], ['अनुबंध राशि', fmtAmt(p.Contract_Cost)],
         ['GST %', p.Contract_GST_Pct], ['अनुबंध (GST सहित)', fmtAmt(p.Contract_Cost_GST)], ['मालिक', p.Owner], ['टिप्पणी', p.Remark, 1]]).replace(/>—<\/div>/g, '>—</div>');
       else if (t === 'roads') {
-        tb.innerHTML = (prs.length ? '<div class="list">' + prs.map(function (pr) {
+        var nDone = prs.filter(function (pr) { return S(pr.Road_Status) === 'Completed'; }).length;
+        tb.innerHTML = (prs.length ? '<div class="muted" style="font-size:13px;margin:0 2px 10px"><b>' + nDone + '</b> पूर्ण · <b>' + (prs.length - nDone) + '</b> बाकी — सड़क दबाकर "काम पूर्ण" करें</div><div class="list">' + prs.slice().sort(function (a, b) { return (S(a.Road_Status) === 'Completed') - (S(b.Road_Status) === 'Completed'); }).map(function (pr) {
           var r = X.road[S(pr.Road_ID)] || {};
-          return '<button class="item" data-pr="' + esc(pr.PR_ID) + '"><div class="av rid' + (S(pr.Road_ID).length > 6 ? ' long' : '') + '">' + esc(S(pr.Road_ID)) + '</div><div class="bd"><div class="t1">' + esc(r.Road_Name || pr.Road_ID) + '</div>' +
+          return '<button class="item' + (S(pr.Road_Status) === 'Completed' ? ' pr-done' : '') + '" data-pr="' + esc(pr.PR_ID) + '"><div class="av rid' + (S(pr.Road_ID).length > 6 ? ' long' : '') + '">' + esc(S(pr.Road_ID)) + '</div><div class="bd"><div class="t1">' + esc(r.Road_Name || pr.Road_ID) + '</div>' +
             '<div class="t2">' + (S(pr.KM_Numbers_Covered) ? '<span>' + esc(pr.KM_Numbers_Covered) + '</span>' : '') + (num(pr.Road_Sanctioned_Amt) ? '<span class="meta-dot money">' + esc(fmtAmt(pr.Road_Sanctioned_Amt)) + '</span>' : '') +
             (S(pr.Work_Description) ? '<span class="meta-dot">' + esc(pr.Work_Description) + '</span>' : '') + '</div></div><div class="tr">' + pBadge(pr.Road_Status) + '</div></button>';
         }).join('') + '</div>' : emptyHtml('road', 'कोई सड़क शामिल नहीं', 'इस परियोजना में सड़कें जोड़ें।')) +
           '<button class="btn block tonal mt16" id="addpr">' + ic('add', 's') + ' सड़क जोड़ें</button>';
-        $$('[data-pr]', tb).forEach(function (b) { b.onclick = function () { actionSheet(b.querySelector('.t1').textContent, [
-          { icon: 'road', label: 'सड़क खोलें', key: 'open' }, { icon: 'edit', label: 'इस परियोजना में विवरण बदलें', key: 'edit', tone: 'a' }]).then(function (c) {
+        $$('[data-pr]', tb).forEach(function (b) { b.onclick = function () {
+          var pr = prs.filter(function (x) { return S(x.PR_ID) === b.dataset.pr; })[0], dn = S(pr.Road_Status) === 'Completed';
+          actionSheet(b.querySelector('.t1').textContent, [
+          dn ? { icon: 'play', label: 'काम फिर चालू करें', sub: 'सड़क सूची में फिर "काम चालू" दिखेगा', key: 'redo', tone: 'a' } : { icon: 'ok', label: 'इस सड़क का काम पूर्ण', sub: 'परियोजना में दिखेगी, सड़क सूची से "काम चालू" हटेगा', key: 'done', tone: 'g' },
+          { icon: 'road', label: 'सड़क खोलें', key: 'open' }, { icon: 'edit', label: 'इस परियोजना में विवरण बदलें', key: 'edit' }]).then(function (c) {
             if (!c) return;
-            var pr = prs.filter(function (x) { return S(x.PR_ID) === b.dataset.pr; })[0];
-            if (c.key === 'open') go('/road/' + encodeURIComponent(S(pr.Road_ID)));
+            if (c.key === 'done' || c.key === 'redo') code('setProjRoadStatus', S(pr.PR_ID), c.key === 'done' ? 'Completed' : 'Running').then(afterSave(c.key === 'done' ? 'सड़क का काम पूर्ण दर्ज हुआ' : 'काम फिर चालू')).catch(errToast);
+            else if (c.key === 'open') go('/road/' + encodeURIComponent(S(pr.Road_ID)));
             else go('/project/' + encodeURIComponent(pid) + '/road/' + encodeURIComponent(S(pr.PR_ID)));
           }); }; });
         $('#addpr').onclick = function () { go('/project/' + encodeURIComponent(pid) + '/road/new'); };
@@ -1095,7 +1099,7 @@
             '<div class="t2"><span>' + esc(l.Letter_No || '') + '</span><span class="meta-dot">' + esc(fmtDate(l.Letter_Date)) + '</span></div></div><div class="tr"><span class="badge ' + (inc ? 'b-ok' : 'b-info') + '">' + (inc ? 'आवक' : 'जावक') + '</span>' +
             (/yes/i.test(exp) ? (/yes/i.test(rep) ? '<span class="badge b-ok">उत्तर मिला</span>' : '<span class="badge b-warn">उत्तर बाकी</span>') : '') + '</div></button>';
         }).join('') + '</div><div class="banner info mt12">' + ic('info', 's') + '<div>नया पत्र दर्ज करना फ़िलहाल वेबसाइट से करें।</div></div>' : emptyHtml('mail', 'कोई पत्र नहीं', 'इस परियोजना का पत्राचार वेबसाइट से दर्ज होता है।');
-        $$('[data-link]', tb).forEach(function (b) { b.onclick = function () { if (b.dataset.link) openLink(b.dataset.link); else toast('इस पत्र की फ़ाइल नहीं जुड़ी है'); }; });
+        $$('[data-link]', tb).forEach(function (b) { b.onclick = function () { if (b.dataset.link) openFile(b.dataset.link); else toast('इस पत्र की फ़ाइल नहीं जुड़ी है'); }; });
       }
       else if (t === 'fin') paintFin(tb, p, pid, fin, bills);
       else if (t === '__oldfin') {
@@ -1361,16 +1365,14 @@
     var link = S(d.Drive_Link);
     if (!isPhoto(d)) {
       actionSheet(S(d.File_Name), [
-        { icon: 'open', label: 'खोलें', sub: pendingLink(link) ? 'सिंक के बाद उपलब्ध' : 'फ़ोन के viewer में', key: 'open' },
+        { icon: 'open', label: 'खोलें', sub: 'ऐप में ही देखें', key: 'open' },
+        { icon: 'download', label: 'डाउनलोड करें', sub: 'फ़ोन में सहेजें', key: 'dl', tone: 'g' },
         { icon: 'del', label: 'हटाएँ', tone: 'r', key: 'del' }
       ]).then(function (c) {
         if (!c) return;
-        if (c.key === 'open') {
-          if (pendingLink(link)) {
-            var id = link.slice(10);
-            Engine.call('pendingBlob', { id: id }).then(function (r) { if (r && r.blob) { var u = URL.createObjectURL(r.blob); window.open(u, '_blank'); } else toast('फ़ाइल नहीं मिली', 'err'); });
-          } else openLink(link);
-        } else deleteDoc(d);
+        if (c.key === 'open') openFile(link, d.File_Name);
+        else if (c.key === 'dl') downloadFile(link, d.File_Name);
+        else deleteDoc(d);
       });
       return;
     }
@@ -1468,6 +1470,251 @@
     });
   }
 
+  /* ═══════════════ फ़ाइल ऐप के अंदर देखना (PDF / चित्र) + डाउनलोड ═══════════════ */
+  function linkName(l, name) {
+    if (S(name)) return S(name);
+    var s = S(l).split('?')[0].split('/').pop() || 'file';
+    try { return decodeURIComponent(s); } catch (e) { return s; }
+  }
+  function fileBlob(link) {
+    var pm = /^pending:\/\/(.+)$/.exec(S(link));
+    if (pm) return Engine.call('pendingBlob', { id: pm[1] }).then(function (r) { if (!r || !r.blob) throw new Error('फ़ाइल फ़ोन में नहीं मिली'); return r.blob; });
+    if (navigator.onLine === false) return Promise.reject(new Error('यह फ़ाइल देखने के लिए internet चाहिए'));
+    return fetch(link, { mode: 'cors' }).then(function (r) { if (!r.ok) throw new Error('फ़ाइल नहीं मिली (' + r.status + ')'); return r.blob(); });
+  }
+  /* फ़ोन: Documents/RPMS में सहेजो (न हो सके तो share-सूची) · ब्राउज़र: सीधा डाउनलोड */
+  function saveToPhone(blob, name) {
+    name = S(name).replace(/[\\/:*?"<>|]+/g, '_') || 'file';
+    var P = IS_NATIVE && window.Capacitor && window.Capacitor.Plugins;
+    if (!P || !P.Filesystem) return saveOrShare(blob, name);
+    return blobToBuf(blob).then(function (buf) {
+      var b64 = bufToB64(buf);
+      function put(n) { return P.Filesystem.writeFile({ path: 'RPMS/' + n, data: b64, directory: 'DOCUMENTS', recursive: true }); }
+      return put(name).catch(function () { return put(name.replace(/(\.[^.]*)?$/, function (x) { return '_' + Date.now().toString(36) + x; })); });
+    }).then(function () { toast('सहेजी गई — फ़ोन के Documents › RPMS फ़ोल्डर में', 'ok', 3600); }, function () { return saveOrShare(blob, name); });
+  }
+  function downloadFile(link, name) {
+    toast('डाउनलोड हो रही है…');
+    return fileBlob(link).then(function (b) { return saveToPhone(b, linkName(link, name)); }).catch(errToast);
+  }
+  var _pdfjs = null;
+  function loadPdfJs() {
+    if (window.pdfjsLib) return Promise.resolve(window.pdfjsLib);
+    if (!_pdfjs) _pdfjs = new Promise(function (res, rej) {
+      var s = document.createElement('script'); s.src = 'vendor/pdfjs/pdf.min.js';
+      s.onload = function () { window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'vendor/pdfjs/pdf.worker.min.js'; res(window.pdfjsLib); };
+      s.onerror = function () { _pdfjs = null; s.remove(); rej(new Error('PDF दिखाने वाला हिस्सा लोड नहीं हुआ')); };
+      document.head.appendChild(s);
+    });
+    return _pdfjs;
+  }
+  function openFile(link, name) {
+    if (!S(link)) { toast('फ़ाइल नहीं जुड़ी है'); return; }
+    var nm = linkName(link, name), isPdf = ext(nm) === 'pdf' || /\.pdf(\?|$)/i.test(S(link));
+    if (!isPdf && !isImg(nm)) {          // Word/Excel आदि — फ़ोन के ऐप में
+      if (pendingLink(link)) downloadFile(link, nm); else openLink(link);
+      return;
+    }
+    var el = document.createElement('div'); el.className = 'viewer fview';
+    el.innerHTML = '<div class="vbar"><button class="icon-btn" data-v="x" aria-label="बंद">' + ic('close') + '</button><div class="vt">' + esc(nm) + '</div>' +
+      (isPdf ? '<button class="icon-btn" data-v="out" aria-label="छोटा"><b>−</b></button><button class="icon-btn" data-v="in" aria-label="बड़ा"><b>+</b></button>' : '') +
+      '<button class="icon-btn" data-v="dl" aria-label="डाउनलोड">' + ic('download') + '</button></div>' +
+      '<div class="' + (isPdf ? 'pdfbox' : 'vimg') + '"><div class="fmsg"><span class="spin"></span> खुल रही है…</div></div>' + (isPdf ? '<div class="pgno" hidden></div>' : '');
+    document.body.appendChild(el);
+    var box = el.children[1], blob = null, shut = false, cleanup = null;
+    pushOverlay({ close: function () { shut = true; if (cleanup) cleanup(); el.remove(); } });
+    $('[data-v=x]', el).onclick = function () { closeTop(false); };
+    $('[data-v=dl]', el).onclick = function () { if (blob) saveToPhone(blob, nm).catch(errToast); else downloadFile(link, nm); };
+    fileBlob(link).then(function (b) {
+      if (shut) return;
+      blob = b;
+      if (isPdf) return showPdf(el, box, b).then(function (c) { if (shut) c(); else cleanup = c; });
+      var u = URL.createObjectURL(b); cleanup = function () { URL.revokeObjectURL(u); };
+      box.innerHTML = '<img alt="" src="' + u + '">';
+      var last = 0; box.onclick = function () { var t = Date.now(); if (t - last < 300) { box.classList.toggle('zoom'); last = 0; } else last = t; };
+    }).catch(function (e) {
+      if (shut) return;
+      console.warn('open file', e);
+      var pw = /password/i.test(String(e && e.name));
+      box.innerHTML = '<div class="fmsg">' + esc(pw ? 'इस PDF पर पासवर्ड लगा है — यहाँ नहीं खुल सकती' : (e && e.message) || 'फ़ाइल नहीं खुली') + '<br><button class="btn sm mt12">' + ic('download', 's') + ' डाउनलोड करें</button></div>';
+      $('button', box).onclick = function () { downloadFile(link, nm); };
+    });
+  }
+  /* PDF: पन्ने ज़रूरत पर बनते हैं (बड़ी PDF में भी फ़ोन न अटके); दो उँगलियों या −/+ से ज़ूम */
+  function showPdf(el, box, blob) {
+    return Promise.all([loadPdfJs(), blobToBuf(blob)]).then(function (r) {
+      return r[0].getDocument({ data: new Uint8Array(r[1]), isEvalSupported: false }).promise;
+    }).then(function (pdf) {
+      return pdf.getPage(1).then(function (p1) {
+        var v1 = p1.getViewport({ scale: 1 }), zoom = 1, pages = [], no = $('.pgno', el);
+        box.innerHTML = '<div class="pdfin"></div>';
+        var inn = box.firstChild;
+        for (var i = 1; i <= pdf.numPages; i++) {
+          var d = document.createElement('div'); d.className = 'pdfpg'; d.dataset.n = i; d.style.aspectRatio = v1.width + ' / ' + v1.height;
+          inn.appendChild(d); pages.push({ el: d, n: i, w: 0, task: null, on: false });
+        }
+        function draw(p) {
+          var css = p.el.clientWidth; if (!css || p.w === css) return;
+          p.w = css;
+          pdf.getPage(p.n).then(function (pg) {
+            if (!p.on || p.w !== css) return;
+            var v = pg.getViewport({ scale: 1 });
+            p.el.style.aspectRatio = v.width + ' / ' + v.height;
+            var k = css * Math.min(3, window.devicePixelRatio || 1) / v.width;
+            k = Math.min(k, Math.sqrt(12e6 / (v.width * v.height)));
+            var vp = pg.getViewport({ scale: k }), cv = document.createElement('canvas');
+            cv.width = Math.round(vp.width); cv.height = Math.round(vp.height);
+            if (p.task) p.task.cancel();
+            var task = p.task = pg.render({ canvasContext: cv.getContext('2d'), viewport: vp });
+            return task.promise.then(function () { if (p.task === task) p.task = null; if (p.on) { p.el.innerHTML = ''; p.el.appendChild(cv); } });
+          }).catch(function (e) { if (!e || e.name !== 'RenderingCancelledException') { p.w = 0; console.warn('pdf page', p.n, e); } });
+        }
+        var io = new IntersectionObserver(function (en) {
+          en.forEach(function (x) {
+            var p = pages[+x.target.dataset.n - 1];
+            p.on = x.isIntersecting;
+            if (p.on) draw(p); else { if (p.task) { p.task.cancel(); p.task = null; } p.w = 0; p.el.innerHTML = ''; }
+          });
+        }, { root: box, rootMargin: '900px 400px' });
+        pages.forEach(function (p) { io.observe(p.el); });
+        function redraw() { pages.forEach(function (p) { if (p.on) draw(p); }); }
+        function setZoom(z, cx, cy, quick) {
+          z = Math.max(1, Math.min(5, z)); if (z === zoom) return;
+          var k = z / zoom, sx = box.scrollLeft + cx, sy = box.scrollTop + cy;
+          zoom = z; inn.style.width = (z * 100) + '%';
+          box.scrollLeft = sx * k - cx; box.scrollTop = sy * k - cy;
+          if (!quick) redraw();
+        }
+        $('[data-v=in]', el).onclick = function () { setZoom(zoom * 1.4, box.clientWidth / 2, box.clientHeight / 2); };
+        $('[data-v=out]', el).onclick = function () { setZoom(zoom / 1.4, box.clientWidth / 2, box.clientHeight / 2); };
+        var pin = null;
+        function mid(t) {
+          var b = box.getBoundingClientRect();
+          return { d: Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY), x: (t[0].clientX + t[1].clientX) / 2 - b.left, y: (t[0].clientY + t[1].clientY) / 2 - b.top };
+        }
+        box.addEventListener('touchstart', function (e) { if (e.touches.length === 2) pin = { m: mid(e.touches), z: zoom }; }, { passive: true });
+        box.addEventListener('touchmove', function (e) { if (!pin || e.touches.length !== 2) return; e.preventDefault(); var m = mid(e.touches); setZoom(pin.z * m.d / pin.m.d, m.x, m.y, true); }, { passive: false });
+        box.addEventListener('touchend', function () { if (pin) { pin = null; redraw(); } });
+        function count() { var y = box.scrollTop + box.clientHeight / 2, n = 1; pages.forEach(function (p) { if (p.el.offsetTop <= y) n = p.n; }); no.textContent = n + ' / ' + pdf.numPages; }
+        no.hidden = false; count();
+        box.addEventListener('scroll', count, { passive: true });
+        window.addEventListener('resize', redraw);
+        return function () { io.disconnect(); window.removeEventListener('resize', redraw); pdf.destroy(); };
+      });
+    });
+  }
+
+  /* ═══════════════ लगातार कैमरा: एक बार "सहेजें", फिर खींचते जाएँ — हर फोटो पीछे से सहेजती/अपलोड होती रहती है ═══════════════ */
+  function camShoot(ctx, preset) {
+    var isRoad = ctx.kind === 'road', C = { stream: null, geo: null, waits: [], q: Promise.resolve(), left: 0, saved: 0, bad: 0, seq: 0, set: null, first: null, shut: false, starting: false };
+    var opts = isRoad ? ['Site Photographs', 'Inspection', 'Before Work', 'During Work', 'After Work'] : ['Before Work', 'During Work', 'After Work', 'Inspection'];
+    var pre = isRoad ? (preset.folder || opts[0]) : (preset.sub || '');
+    if (pre && opts.indexOf(pre) < 0) opts.unshift(pre);
+    var el = document.createElement('div'); el.className = 'cam';
+    el.innerHTML = '<video playsinline muted autoplay></video><div class="cam-fl"></div>' +
+      '<div class="cam-top"><button class="icon-btn" data-c="x" aria-label="बंद">' + ic('close') + '</button><div class="grow"><div class="cam-t">' + esc(ctx.name) + '</div><div class="cam-s"></div></div><button class="icon-btn" data-c="torch" aria-label="टॉर्च" hidden>⚡</button></div>' +
+      '<div class="cam-bot"><div class="cam-th"><i></i><b hidden>0</b></div><button class="cam-sh" data-c="shot" aria-label="फोटो खींचें" disabled></button><button class="btn sm" data-c="done">पूरा हुआ</button></div>' +
+      '<div class="cam-sv" hidden><img alt=""><div class="cam-p"><div class="cam-h">' + (isRoad ? 'किस फ़ोल्डर में?' : 'उप-प्रकार / विवरण') + '</div><div class="chips" style="padding:0;flex-wrap:wrap">' +
+      opts.map(function (o) { return '<button type="button" class="chip' + (o === pre ? ' on' : '') + '" data-v="' + esc(o) + '">' + esc(o) + '</button>'; }).join('') + '</div>' +
+      '<div class="field mt8"><input value="' + esc(pre) + '" placeholder="' + (isRoad ? 'या अपना फ़ोल्डर नाम लिखें' : 'जैसे: GSB कार्य (वैकल्पिक)') + '"></div><div class="dlg-btns"><button class="btn ghost" data-c="re">दोबारा खींचें</button><button class="btn" data-c="save">' + ic('ok', 's') + ' सहेजें</button></div></div></div>';
+    document.body.appendChild(el);
+    var vid = $('video', el), sh = $('[data-c=shot]', el), pan = $('.cam-sv', el), sub = $('.cam-s', el), th = $('.cam-th', el), inp = $('input', pan), tor = $('[data-c=torch]', el), torch = false;
+    function chNow() { return preset.live && SVL && SVL.id === preset.svTag.sv ? Math.round(svCh()) : preset.svTag.ch; }
+    function info() {
+      if (C.shut) return;
+      sub.textContent = (C.set !== null ? (C.set || 'Site Photographs') + ' · ' : '') + (preset.svTag ? 'चैनेज ' + fmtCh(chNow()) + ' · ' : '') + (C.geo ? 'GPS ±' + Math.round(C.geo.acc) + ' m' : 'GPS लिया जा रहा है…');
+      var b = $('b', th); b.hidden = !(C.saved + C.left); b.textContent = C.saved + C.left;
+      th.classList.toggle('busy', C.left > 0);
+    }
+    var tick = setInterval(info, 1000);
+    var gw = navigator.geolocation ? navigator.geolocation.watchPosition(function (p) {
+      C.geo = { lat: p.coords.latitude, lng: p.coords.longitude, acc: p.coords.accuracy, at: Date.now() };
+      C.waits.splice(0).forEach(function (f) { f(C.geo); }); info();
+    }, function () { C.waits.splice(0).forEach(function (f) { f(null); }); }, { enableHighAccuracy: true, maximumAge: 4000, timeout: 20000 }) : null;
+    function geoNow() {
+      if (C.geo && Date.now() - C.geo.at < 45000) return Promise.resolve(C.geo);
+      return new Promise(function (r) { C.waits.push(r); setTimeout(function () { r(null); }, 8000); });
+    }
+    function stop() { if (C.stream) { C.stream.getTracks().forEach(function (t) { t.stop(); }); C.stream = null; } vid.srcObject = null; sh.disabled = true; }
+    function start() {
+      if (C.stream || C.starting || C.shut) return Promise.resolve();
+      C.starting = true;
+      return navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 2560 }, height: { ideal: 1920 } } }).then(function (s) {
+        C.starting = false;
+        if (C.shut || document.hidden) { s.getTracks().forEach(function (t) { t.stop(); }); return; }
+        C.stream = s; vid.srcObject = s;
+        var tr = s.getVideoTracks()[0], cap = tr.getCapabilities ? tr.getCapabilities() : {};
+        tor.hidden = !cap.torch; torch = false; tor.classList.remove('on');
+        tor.onclick = function () { torch = !torch; tr.applyConstraints({ advanced: [{ torch: torch }] }).catch(function () {}); tor.classList.toggle('on', torch); };
+        return vid.play().catch(function () {}).then(function () { sh.disabled = !C.stream; });
+      }, function (e) { C.starting = false; throw e; });
+    }
+    function vis() { if (document.hidden) stop(); else start().catch(function () {}); }
+    document.addEventListener('visibilitychange', vis);
+    function quit() {                      // कैमरा बंद; जो फोटो सहेजी जा रही हैं वे पूरी होंगी
+      if (C.shut) return;
+      C.shut = true;
+      document.removeEventListener('visibilitychange', vis); clearInterval(tick); stop(); el.remove();
+      C.q.then(function () {
+        if (gw !== null) navigator.geolocation.clearWatch(gw);
+        if (!C.saved) return;
+        return loadData().then(function () {
+          toast(C.saved + ' फोटो सहेजी — ' + (App.ST.online ? 'अपलोड हो रही है' : 'internet मिलते ही अपलोड होगी'), 'ok', 3200);
+          rerender();
+        });
+      }).catch(errToast);
+    }
+    pushOverlay({ close: quit });
+    function save(x) {
+      C.left++; info();
+      C.q = C.q.then(function () { return x.geoP; }).then(function (g) {
+        var tag = photoTag(null, 'camera', null, x.at, g);
+        if (preset.svTag) { tag.sv = preset.svTag.sv; tag.ch = x.ch; }
+        var name = (isRoad ? 'Road' + ctx.id : ctx.id) + '_' + localIso(x.at).replace(/[-:]/g, '').replace('T', '_') + '_' + x.n + '.jpg';
+        if (tag.lat != null) {            // पता: मालूम हो तो अभी, वरना पीछे से (फोटो सहेजने में देर न हो)
+          var ad = lsGet('rms_geoc', {})[tag.lat.toFixed(4) + ',' + tag.lng.toFixed(4)];
+          if (ad) tag.addr = ad; else addrTodoAdd(name);
+        }
+        var meta = isRoad
+          ? { roadIds: ctx.id, projectId: '', projectName: '', catNo: '', catName: 'साधारण दस्तावेज़', subType: C.set || 'Site Photographs' }
+          : { projectId: ctx.id, projectName: ctx.name, catNo: '7', catName: (docCats().filter(function (c) { return c.no === '7'; })[0] || {}).name || 'Site Photographs', subType: C.set, linkedProjectIds: [] };
+        meta.fileName = name; meta.mimeType = 'image/jpeg'; meta.uploadedBy = 'Mobile App'; meta.photoMeta = JSON.stringify(tag);
+        return blobToBuf(x.blob).then(function (buf) { return Engine.call('upload', { meta: meta, buf: buf }); });
+      }).then(function () { C.saved++; }, function (e) { C.bad++; errToast(e); }).then(function () { C.left--; info(); });
+    }
+    sh.onclick = function () {
+      var w = vid.videoWidth, h = vid.videoHeight; if (!w || !h) return;
+      sh.disabled = true;
+      var at = new Date(), gP = geoNow(), ch = preset.svTag ? chNow() : 0, n = ++C.seq;
+      var hi = App.prefs.quality === 'high', k = Math.min(1, (hi ? 2560 : 1920) / Math.max(w, h));
+      var cv = document.createElement('canvas'); cv.width = Math.round(w * k); cv.height = Math.round(h * k);
+      cv.getContext('2d').drawImage(vid, 0, 0, cv.width, cv.height);
+      var fl = $('.cam-fl', el); fl.classList.remove('go'); void fl.offsetWidth; fl.classList.add('go');
+      try { if (navigator.vibrate) navigator.vibrate(25); } catch (e) {}
+      cv.toBlob(function (b) {
+        sh.disabled = !C.stream;
+        if (!b) { toast('फोटो नहीं बनी — दोबारा खींचें', 'err'); return; }
+        var x = { blob: b, at: at, geoP: gP, ch: ch, n: n };
+        var t = document.createElement('canvas'), tw = 112, s = Math.max(tw / cv.width, tw / cv.height); t.width = t.height = tw;
+        t.getContext('2d').drawImage(cv, (tw - cv.width * s) / 2, (tw - cv.height * s) / 2, cv.width * s, cv.height * s);
+        $('i', th).style.backgroundImage = 'url(' + t.toDataURL('image/jpeg', 0.7) + ')';
+        if (C.set !== null) { save(x); return; }
+        C.first = x; $('img', pan).src = URL.createObjectURL(b); pan.hidden = false;
+      }, 'image/jpeg', hi ? 0.9 : 0.85);
+    };
+    $$('.chip', pan).forEach(function (c) { c.onclick = function () { $$('.chip', pan).forEach(function (o) { o.classList.toggle('on', o === c); }); inp.value = c.dataset.v; }; });
+    function unpan() { URL.revokeObjectURL($('img', pan).src); pan.hidden = true; C.first = null; }
+    $('[data-c=re]', el).onclick = unpan;
+    $('[data-c=save]', el).onclick = function () { if (!C.first) return; C.set = inp.value.trim(); var x = C.first; unpan(); save(x); toast('सहेजी — अब खींचते जाएँ, हर फोटो अपने-आप सहेजेगी', 'ok', 2600); };
+    $('[data-c=x]', el).onclick = $('[data-c=done]', el).onclick = function () { closeTop(false); };
+    info();
+    start().catch(function (e) {           // ऐप का कैमरा न खुले → फ़ोन का कैमरा (पुराना तरीका)
+      console.warn('camera', e);
+      if (C.shut) return;
+      closeTop(false).then(function () { toast('ऐप का कैमरा नहीं खुला — फ़ोन का कैमरा खोल रहे हैं', 'err'); sysCamera(ctx, 'camera', preset); });
+    });
+  }
+
   /* source: 'camera' | 'gallery' | 'doc' | 'choose-photo' | null(चुनो) */
   function pickAndUpload(ctx, source, preset) {
     preset = preset || {};
@@ -1481,6 +1728,14 @@
     choose.then(function (c) {
       if (!c || !c.key) return;
       var kind = c.key;
+      // फोटो-सेक्शन का कैमरा → ऐप का लगातार कैमरा; दूसरी श्रेणी (दस्तावेज़ की फोटो) → फ़ोन का कैमरा
+      if (kind === 'camera' && (ctx.kind === 'road' || !preset.catNo || preset.catNo === '7') && navigator.mediaDevices && navigator.mediaDevices.getUserMedia) camShoot(ctx, preset);
+      else sysCamera(ctx, kind, preset);
+    });
+  }
+  /* फ़ोन का कैमरा / गैलरी / फ़ाइल चुनना → विवरण खिड़की */
+  function sysCamera(ctx, kind, preset) {
+    Promise.resolve().then(function () {
       var geoP = kind === 'camera' ? getGeo() : Promise.resolve(null);   // कैमरा खुलते ही GPS शुरू (टैग के लिए)
       pickFiles(kind).then(function (files) {
         if (!files.length) return;
@@ -1492,7 +1747,7 @@
   }
 
   function uploadDetails(ctx, kind, files, preset, geoP) {
-    var asDoc = kind === 'doc' || !files.every(function (f) { return /^image\//.test(f.type) || isImg(f.name); });
+    var asDoc = kind === 'doc' || (ctx.kind !== 'road' && preset.catNo && preset.catNo !== '7') || !files.every(function (f) { return /^image\//.test(f.type) || isImg(f.name); });
     var images = !asDoc;
     var isRoad = ctx.kind === 'road';
     var cats = docCats();
@@ -1526,6 +1781,7 @@
           else { var k = fileKind(f.name); b.innerHTML = '<div class="file" style="height:100%;border:0;justify-content:center;flex-direction:column;gap:4px;padding:6px"><span class="f-ic ' + k[0] + '">' + k[1] + '</span><small style="font-size:10px;text-align:center;word-break:break-all">' + esc(f.name.slice(0, 30)) + '</small></div>'; }
           prev.appendChild(b);
         });
+        if (images && $('#up-cat', h.el)) $('#up-cat', h.el).onchange = function () { $('#up-tag', h.el).hidden = this.value !== '7'; };
         $$('#up-fc .chip', h.el).forEach(function (c) { c.onclick = function () { $$('#up-fc .chip', h.el).forEach(function (x) { x.classList.toggle('on', x === c); }); $('#up-folder', h.el).value = c.dataset.v; }; });
         $$('#up-sc .chip', h.el).forEach(function (c) { c.onclick = function () { $$('#up-sc .chip', h.el).forEach(function (x) { x.classList.toggle('on', x === c); }); $('#up-sub', h.el).value = c.dataset.v; }; });
         $$('#up-tc .chip', h.el).forEach(function (c) { c.onclick = function () { $$('#up-tc .chip', h.el).forEach(function (x) { x.classList.toggle('on', x === c); }); $('#up-type', h.el).value = c.dataset.v === 'अन्य' ? '' : c.dataset.v; if (c.dataset.v === 'अन्य') $('#up-type', h.el).focus(); }; });
@@ -1567,12 +1823,14 @@
               chain = chain.then(function () {
                 $('#up-pt', h.el).textContent = 'सहेजा जा रहा है ' + (i + 1) + '/' + files.length + ' — ' + f.name;
                 var isI = !asDoc && /^image\//.test(f.type) && !/gif|svg/.test(f.type);
-                var tagP = isI ? readExif(f).then(function (ex) { var t = photoTag(ex, kind, f, shotAt, geo); if (preset.svTag) { t.sv = preset.svTag.sv; t.ch = preset.svTag.ch; } return t; }) : Promise.resolve(null);
+                var noTag = !asDoc && !isRoad && catNo !== '7';       // दूसरी श्रेणी चुनी → GPS/समय टैग नहीं
+                var camDoc = asDoc && kind === 'camera';
+                var tagP = isI && !noTag ? readExif(f).then(function (ex) { var t = photoTag(ex, kind, f, shotAt, geo); if (preset.svTag) { t.sv = preset.svTag.sv; t.ch = preset.svTag.ch; } return t; }) : Promise.resolve(null);
                 var tag = null;
                 var prep = tagP.then(function (t) {
                   tag = t;
                   var aP = t && t.lat != null ? geoAddrQuick(t.lat, t.lng, 4000) : Promise.resolve('');   // पता — internet हो तो अभी
-                  return Promise.all([aP, isI ? processImage(f, null) : f]).then(function (r) { if (r[0] && tag) tag.addr = r[0]; return r[1]; });
+                  return Promise.all([aP, isI || camDoc ? processImage(f, null) : f]).then(function (r) { if (r[0] && tag) tag.addr = r[0]; return r[1]; });
                 });
                 return prep.then(function (blob) {
                   var base = isRoad ? 'Road' + ctx.id : ctx.id;
@@ -1582,7 +1840,7 @@
                     : { projectId: ctx.id, projectName: ctx.name, catNo: catNo, catName: catName, subType: subType, linkedProjectIds: [], fileName: name, mimeType: isI ? 'image/jpeg' : (f.type || 'application/octet-stream') };
                   meta.uploadedBy = 'Mobile App';
                   if (tag) meta.photoMeta = JSON.stringify(tag);
-                  else if (asDoc && (/^image\//.test(f.type) || isImg(f.name))) meta.photoMeta = '{"doc":1}';   // चित्र, पर दस्तावेज़ के रूप में
+                  else if ((asDoc || noTag) && (/^image\//.test(f.type) || isImg(f.name))) meta.photoMeta = '{"doc":1}';   // चित्र, पर दस्तावेज़ के रूप में
                   if (note) meta.docNote = note;
                   if (tag && tag.lat != null && !tag.addr) addrTodoAdd(name);   // पता बाद में (internet आने पर)
                   // Android WebView: Blob सीधे नहीं — bytes भेजो (InvalidBlob से बचाव)
@@ -2556,7 +2814,7 @@
     var n = (App.X.ptsBySv[S(s.Survey_ID)] || []).length, ph = (App.X.docsBySv[S(s.Survey_ID)] || []).length;
     var len = live ? svCh() - SVL.ch0 : svLen(s);
     return '<button class="item" data-go="/survey/' + encodeURIComponent(S(s.Survey_ID)) + '"><div class="av ' + pu[2] + '">' + ic(pu[1], 's') + '</div>' +
-      '<div class="bd"><div class="t1">' + esc(svName(s)) + '</div><div class="t2"><span>' + esc(pu[0]) + '</span><span class="meta-dot">' + (len / 1000).toFixed(2) + ' km</span>' +
+      '<div class="bd"><div class="t1">' + esc(svName(s)) + '</div><div class="t2"><span>' + esc(pu[0]) + '</span><span class="meta-dot">' + (len / 1000).toFixed(3) + ' km</span>' +
       (n ? '<span class="meta-dot">' + n + ' बिंदु</span>' : '') + (ph ? '<span class="meta-dot">' + ph + ' फोटो</span>' : '') + '<span class="meta-dot">' + esc(svWhen(s)) + '</span></div></div>' +
       '<div class="tr">' + (live ? '<span class="badge b-warn">' + (SVL.paused ? 'रुका' : 'चालू') + '</span>' : S(s.Status) === 'Completed' ? '<span class="badge b-ok">पूर्ण</span>' : '<span class="badge b-info">अधूरा</span>') + ic('chev', 'chev s') + '</div></button>';
   }
@@ -2757,7 +3015,7 @@
   }
   function svPreset(s) {
     var ch = SVL && SVL.id === S(s.Survey_ID) ? Math.round(svCh()) : num(s.End_Chainage_M);
-    return { catNo: '7', sub: 'Survey', folder: 'Survey', svTag: { sv: S(s.Survey_ID), ch: ch } };
+    return { catNo: '7', sub: 'Survey', folder: 'Survey', svTag: { sv: S(s.Survey_ID), ch: ch }, live: true };
   }
   function svPtRow(p) {
     var t = svType(S(p.Type)), to = S(p.Chainage_To_M);
@@ -2831,7 +3089,7 @@
             h.dismiss().then(function () {
               toast(t[1] + ' — ' + fmtCh(data.Chainage_M) + ' दर्ज', 'ok', 1800);
               if (after) after();
-              if (withPhoto) { var pr = svPreset(s); pr.svTag.ch = data.Chainage_M; pickAndUpload(svCtx(s), 'camera', pr); }
+              if (withPhoto) { var pr = svPreset(s); pr.svTag.ch = data.Chainage_M; pr.live = false; pickAndUpload(svCtx(s), 'camera', pr); }
             });
           }).catch(function (e) { btn.disabled = false; errToast(e); });
         }
@@ -2860,7 +3118,7 @@
       (r ? '<a href="#/road/' + encodeURIComponent(S(r.Road_ID)) + '">' + ic('road', 'xs') + ' ' + esc(r.Road_Name) + '</a>' : '') +
       (p ? '<a href="#/project/' + encodeURIComponent(S(p.Project_ID)) + '">' + ic('proj', 'xs') + ' ' + esc(pname(p)) + '</a>' : '') +
       '<span>' + ic('clock', 'xs') + ' ' + esc(svWhen(s)) + '</span></div></div>' +
-      '<div class="stats">' + stat(fmtCh(num(s.Start_Chainage_M)) + ' – ' + fmtCh(endCh), 'चैनेज') + stat(((endCh - num(s.Start_Chainage_M)) / 1000).toFixed(2) + ' km', 'लंबाई') + stat(pts.length, 'बिंदु') + stat(photos.length, 'फोटो') + '</div>' +
+      '<div class="stats">' + stat(fmtCh(num(s.Start_Chainage_M)) + ' – ' + fmtCh(endCh), 'चैनेज') + stat(((endCh - num(s.Start_Chainage_M)) / 1000).toFixed(3) + ' km', 'लंबाई') + stat(pts.length, 'बिंदु') + stat(photos.length, 'फोटो') + '</div>' +
       '<div class="actions">' + (live ? '<button class="btn sm" id="sv-go">' + ic('route', 's') + ' चालू सर्वे खोलें</button>' : '<button class="btn sm" id="sv-cont">' + ic('play', 's') + ' आगे जारी रखें</button>') +
       '<button class="btn sm tonal" id="sv-padd">' + ic('add', 's') + ' बिंदु</button><button class="btn sm ghost" id="sv-pcam">' + ic('camera', 's') + ' फोटो</button></div>' +
       tabsHtml([['pts', 'बिंदु', pts.length], ['map', 'पथ'], ['photos', 'फोटो', photos.length], ['info', 'विवरण']], tab) +
@@ -3186,9 +3444,7 @@
 
   /* ═══════════════ व्यक्तिगत दस्तावेज़ (सिर्फ़ अपने — Owner) ═══════════════ */
   function openAnyLink(l, name) {
-    var pm = /^pending:\/\/(.+)$/.exec(S(l));
-    if (!pm) { openLink(l); return; }
-    Engine.call('pendingBlob', { id: pm[1] }).then(function (r) { if (r && r.blob) window.open(URL.createObjectURL(r.blob), '_blank'); else toast('फ़ाइल नहीं मिली', 'err'); });
+    openFile(l, name);
   }
   route(/^\/personal$/, function (view) {
     topbar({ title: 'व्यक्तिगत दस्तावेज़', back: true, backTo: '/more' });
@@ -3204,9 +3460,10 @@
       '<button class="btn block mt16" id="pd-add">' + ic('upload', 's') + ' व्यक्तिगत दस्तावेज़ जोड़ें</button></div>';
     $$('[data-pd]', view).forEach(function (b) { b.onclick = function () {
       var d = list.filter(function (x) { return S(x.Doc_ID) === b.dataset.pd; })[0]; if (!d) return;
-      actionSheet(S(d.Subject) || S(d.File_Name), [{ icon: 'open', label: 'खोलें', key: 'open' }, { icon: 'del', label: 'हटाएँ', tone: 'r', key: 'del' }]).then(function (c) {
+      actionSheet(S(d.Subject) || S(d.File_Name), [{ icon: 'open', label: 'खोलें', sub: 'ऐप में ही देखें', key: 'open' }, { icon: 'download', label: 'डाउनलोड करें', key: 'dl', tone: 'g' }, { icon: 'del', label: 'हटाएँ', tone: 'r', key: 'del' }]).then(function (c) {
         if (!c) return;
-        if (c.key === 'open') openAnyLink(d.Drive_Link);
+        if (c.key === 'open') openAnyLink(d.Drive_Link, d.File_Name);
+        else if (c.key === 'dl') downloadFile(d.Drive_Link, d.File_Name);
         else confirmDlg('दस्तावेज़ हटाएँ?', '"' + (S(d.Subject) || S(d.File_Name)) + '" हमेशा के लिए हट जाएगा।', 'हटाएँ', true).then(function (ok) {
           if (ok) code('deletePersonalDoc', S(d.Doc_ID)).then(afterSave('हटाया गया')).catch(errToast);
         });
@@ -3319,7 +3576,7 @@
       '<div class="actions" style="padding:16px 0 0">' +
       (task ? (done ? '<button class="btn" id="tk-re">' + ic('back', 's') + ' फिर खोलें</button>' : '<button class="btn" id="tk-done">' + ic('ok', 's') + ' पूर्ण करें</button>') : '') +
       '<button class="btn ghost" id="tk-del">' + ic('del', 's') + ' हटाएँ</button></div></div>';
-    if ($('#tk-file')) $('#tk-file').onclick = function () { openAnyLink(t.Drive_Link); };
+    if ($('#tk-file')) $('#tk-file').onclick = function () { openAnyLink(t.Drive_Link, t.File_Name); };
     if ($('#tk-re')) $('#tk-re').onclick = function () { code('setTaskStatus', id, 'Open').then(afterSave('कार्य फिर खुला')).catch(errToast); };
     if ($('#tk-done')) $('#tk-done').onclick = function () {
       sheet({ title: 'कार्य पूर्ण करें', sub: S(t.Title).slice(0, 80),
@@ -3423,6 +3680,7 @@
       if (st.needLogin) head = ['err', 'लॉगिन ज़रूरी', 'लॉगिन की अवधि समाप्त हो गई है। दोबारा लॉगिन करते ही सिंक जारी रहेगा — आपका काम सुरक्षित है।'];
       else if (st.syncing) head = ['info', 'सिंक हो रहा है…', st.progress ? st.progress.label + (st.progress.total ? ' (' + st.progress.index + '/' + st.progress.total + ')' : '') : 'सर्वर से मिलान'];
       else if (!st.online) head = ['warn', 'ऑफ़लाइन', 'internet मिलते ही ' + (n ? n + ' बदलाव' : 'सब') + ' अपने-आप सिंक होंगे।'];
+      else if (info.files.some(function (f) { return f.err; })) head = ['warn', info.files.filter(function (f) { return f.err; }).length + ' फ़ाइल नहीं जा सकी', 'बाकी सब काम सिंक होता रहेगा। "अभी सिंक करें" से उसे दोबारा भेजें, या नीचे से छोड़ दें।'];
       else if (n) head = ['warn', n + ' बदलाव बाकी', 'जल्द ही अपने-आप भेजे जाएँगे।'];
       else if (st.error) head = ['err', 'सिंक में समस्या', st.error];
       else head = ['info', 'सब कुछ सिंक है', 'आख़िरी सिंक: ' + ago(st.lastSync)];
@@ -3433,7 +3691,8 @@
       if (info.files.length) {
         h += '<div class="sec-title">अपलोड बाकी फ़ाइलें (' + info.files.length + ')</div><div class="list">' + info.files.map(function (f) {
           var k = fileKind(f.name);
-          return '<div class="file"><span class="f-ic ' + k[0] + '">' + k[1] + '</span><span class="grow"><div class="fn">' + esc(f.name) + '</div><div class="fm"><span>' + bytes(f.size) + '</span><span>' + esc(f.folder) + '</span></div></span></div>';
+          return '<div class="file"><span class="f-ic ' + k[0] + '">' + k[1] + '</span><span class="grow"><div class="fn">' + esc(f.name) + '</div><div class="fm"><span>' + bytes(f.size) + '</span><span>' + esc(f.folder) + '</span></div>' + (f.err ? '<div class="fnote" style="color:#ef4444">' + esc(f.err) + '</div>' : '') + '</span>' +
+            (f.err ? '<button class="icon-btn" data-drop="' + esc(f.id) + '" aria-label="छोड़ें">' + ic('del', 's') + '</button>' : '') + '</div>';
         }).join('') + '</div>';
       }
       if (info.ops.length) {
@@ -3447,6 +3706,11 @@
       h += '<div class="sec-title">जानकारी</div>' + kvHtml([['सर्वर', (info.api || '').replace(/^https?:\/\//, '')], ['फ़ोन में डेटा', bytes(info.storage)], ['आख़िरी सिंक', st.lastSync ? new Date(st.lastSync).toLocaleString('hi-IN') : '—'], ['संस्करण', VER]]);
       if (n) h += '<button class="btn danger block mt24" id="sc-discard">' + ic('del', 's') + ' बाकी बदलाव रद्द करें</button><div class="muted" style="font-size:12px;text-align:center;margin-top:6px">सिर्फ़ तब, जब कोई बदलाव बार-बार अटक रहा हो</div>';
       el.innerHTML = h;
+      $$('[data-drop]', el).forEach(function (b) { b.onclick = function () {
+        confirmDlg('यह फ़ाइल छोड़ दें?', 'यह फ़ाइल सर्वर पर नहीं जाएगी और फ़ोन से भी हट जाएगी। बाकी काम पर असर नहीं।', 'छोड़ दें', true).then(function (ok) {
+          if (ok) Engine.call('dropFile', { id: b.dataset.drop }).then(function () { return loadData(); }).then(function () { toast('फ़ाइल छोड़ी गई', 'ok'); paintSyncCenter(); }).catch(errToast);
+        });
+      }; });
       $('#sc-now').onclick = function () { doSync(false).then(paintSyncCenter); paintSyncCenter(); };
       if ($('#sc-full')) $('#sc-full').onclick = function () { doSync(true).then(paintSyncCenter); paintSyncCenter(); };
       if ($('#sc-login')) $('#sc-login').onclick = function () { renderLogin({ relogin: true }); };

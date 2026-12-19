@@ -10407,7 +10407,7 @@ function openProjDetailInline(pid) {
       '<td style="'+_TD+';font-weight:600;font-family:\'Inter\',sans-serif;">'+fmt(pr.Road_Sanctioned_Amt||pr['Road_Sanctioned\nAmount (₹)']||0)+'</td>'+
       '<td style="'+_TD2+'">'+(pr.Road_Start_Date||'<span style="color:#c2c6d9;">—</span>')+'</td>'+
       '<td style="'+_TD2+'">'+(pr.Road_End_Date||'<span style="color:#c2c6d9;">—</span>')+'</td>'+
-      '<td style="'+_TD+'">'+_pdpBadge(pr.Road_Status||'')+'</td>'+
+      '<td style="'+_TD+'">'+prStatusCell(pr, true)+'</td>'+
       '<td style="'+_TD+';text-align:center;">'+(prid?'<button onclick="removeProjRoadFromDetail(\''+prid+'\',\''+rname+'\')" title="हटाएं" style="background:#fef2f2;border:1px solid #fecaca;color:#dc2626;border-radius:6px;padding:4px 10px;cursor:pointer;font-size:12px;font-family:inherit;transition:background .15s;" onmouseover="this.style.background=\'#fee2e2\'" onmouseout="this.style.background=\'#fef2f2\'">🗑</button>':'')+'</td>'+
     '</tr>';
   }).join('') : '<tr><td colspan="8" style="padding:36px;text-align:center;color:#737687;font-family:\'Inter\',sans-serif;font-size:13px;">इस परियोजना में कोई सड़क सम्मिलित नहीं है</td></tr>';
@@ -10862,7 +10862,7 @@ function svRenderList(boxId, list, emptyMsg) {
     list.map(function (s) {
       var id = svEsc(s.Survey_ID), st = svNum(s.Start_Chainage_M), en = svNum(s.End_Chainage_M);
       return '<tr><td><span class="link-cell" onclick="openSurveyModal(\'' + id + '\')">' + svEsc(svName(s)) + '</span><div style="font-size:11px;color:var(--text3);">' + svEsc(SV_PURP_W[s.Purpose] || '') + (s.Surveyed_By ? ' · ' + svEsc(s.Surveyed_By) : '') + '</div></td>' +
-        '<td style="font-family:var(--font-en);">' + fmtCh(st) + ' – ' + fmtCh(en) + '</td><td style="text-align:right;font-family:var(--font-en);">' + ((en - st) / 1000).toFixed(2) + ' km</td>' +
+        '<td style="font-family:var(--font-en);">' + fmtCh(st) + ' – ' + fmtCh(en) + '</td><td style="text-align:right;font-family:var(--font-en);">' + ((en - st) / 1000).toFixed(3) + ' km</td>' +
         '<td style="text-align:center;">' + svPts(s.Survey_ID).length + '</td><td style="text-align:center;">' + svPhotos(s.Survey_ID).length + '</td>' +
         '<td style="font-size:12px;">' + svEsc(svWhenW(s)) + '</td><td>' + (s.Status === 'Completed' ? '<span class="badge" style="background:#dcf5e4;color:#157a3c;">पूर्ण</span>' : '<span class="badge" style="background:#fff1d6;color:#a45a06;">चालू/अधूरा</span>') + '</td>' +
         '<td><button class="btn-sm" onclick="openSurveyModal(\'' + id + '\')">देखें</button></td></tr>';
@@ -10927,7 +10927,7 @@ function openSurveyModal(id) {
   document.getElementById('sv-m-sub').textContent = [SV_PURP_W[s.Purpose] || '', road ? 'सड़क: ' + road.Road_Name : (s.New_Road_Name ? 'प्रस्तावित: ' + s.New_Road_Name : ''), prj ? 'परियोजना: ' + pname(prj) : '', 'दिनांक ' + svWhenW(s), s.Surveyed_By ? 'सर्वेकर्ता: ' + s.Surveyed_By : ''].filter(Boolean).join('  ·  ');
   var chip = function (v, l) { return '<div style="flex:1;min-width:110px;background:#f8fafc;border:1px solid var(--border);border-radius:8px;padding:10px 12px;"><div style="font-size:17px;font-weight:800;font-family:var(--font-en);color:var(--navy);">' + v + '</div><div style="font-size:11px;color:var(--text3);">' + l + '</div></div>'; };
   var gm = tr.length ? '<a target="_blank" href="https://www.google.com/maps/dir/' + tr[0][0] + ',' + tr[0][1] + '/' + tr[tr.length - 1][0] + ',' + tr[tr.length - 1][1] + '" style="font-size:12px;color:var(--navy);font-weight:600;">🗺️ Google Maps पर शुरुआत → अंत</a>' : '';
-  var h = '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">' + chip(fmtCh(st) + ' – ' + fmtCh(en), 'चैनेज') + chip(((en - st) / 1000).toFixed(2) + ' km', 'सर्वे लंबाई') + chip(pts.length, 'दर्ज बिंदु') + chip(ph.length, 'फोटो') + chip(s.Status === 'Completed' ? 'पूर्ण' : 'चालू/अधूरा', 'स्थिति') + '</div>';
+  var h = '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">' + chip(fmtCh(st) + ' – ' + fmtCh(en), 'चैनेज') + chip(((en - st) / 1000).toFixed(3) + ' km', 'सर्वे लंबाई') + chip(pts.length, 'दर्ज बिंदु') + chip(ph.length, 'फोटो') + chip(s.Status === 'Completed' ? 'पूर्ण' : 'चालू/अधूरा', 'स्थिति') + '</div>';
   if (s.Remarks) h += '<div style="font-size:12.5px;background:#fffbeb;border:1px solid #fde68a;border-radius:8px;padding:8px 12px;margin-bottom:12px;">📝 ' + svEsc(s.Remarks) + '</div>';
   h += '<div style="font-size:12px;font-weight:700;color:var(--navy);margin:4px 0 4px;">चैनेज-पट्टी</div><div style="background:#fff;border:1px solid var(--border);border-radius:8px;padding:6px 8px;margin-bottom:12px;">' + svStripSvg(s, pts) + '</div>';
   h += '<div style="display:grid;grid-template-columns:minmax(260px,1fr) 1.6fr;gap:14px;align-items:start;">' +
@@ -10961,7 +10961,7 @@ function svPrint() {
     return '<tr><td>' + (i + 1) + '</td><td><b>' + fmtCh(p.Chainage_M) + '</b></td><td>' + (String(p.Chainage_To_M || '') !== '' ? fmtCh(p.Chainage_To_M) : '') + '</td><td>' + t[1] + ' ' + svEsc(t[0]) + (p.Detail ? ' — ' + svEsc(p.Detail) : '') + '</td><td>' + svEsc(p.Side || '') + '</td><td>' + svEsc([p.Size, p.Remarks].filter(Boolean).join(' · ')) + '</td><td style="font-size:10px">' + (svNum(p.Lat) ? (+p.Lat).toFixed(5) + ', ' + (+p.Lng).toFixed(5) : '') + '</td></tr>';
   }).join('');
   w.document.write('<!DOCTYPE html><html lang="hi"><head><meta charset="utf-8"><title>सर्वे — ' + svEsc(svName(s)) + '</title><style>body{font-family:"Noto Sans Devanagari",sans-serif;margin:18px;color:#0f172a}h2{margin:0 0 4px}.sub{color:#475569;font-size:12px;margin-bottom:10px}table{width:100%;border-collapse:collapse;font-size:12px}th,td{border:1px solid #94a3b8;padding:4px 6px;text-align:left}th{background:#e2e8f0}.g{display:grid;grid-template-columns:1fr;gap:10px}@page{size:A4 landscape;margin:10mm}</style></head><body>' +
-    '<h2>सड़क सर्वे — ' + svEsc(svName(s)) + '</h2><div class="sub">' + svEsc(document.getElementById('sv-m-sub').textContent) + ' · चैनेज ' + fmtCh(s.Start_Chainage_M) + ' से ' + fmtCh(s.End_Chainage_M) + ' (' + ((svNum(s.End_Chainage_M) - svNum(s.Start_Chainage_M)) / 1000).toFixed(2) + ' km)</div>' +
+    '<h2>सड़क सर्वे — ' + svEsc(svName(s)) + '</h2><div class="sub">' + svEsc(document.getElementById('sv-m-sub').textContent) + ' · चैनेज ' + fmtCh(s.Start_Chainage_M) + ' से ' + fmtCh(s.End_Chainage_M) + ' (' + ((svNum(s.End_Chainage_M) - svNum(s.Start_Chainage_M)) / 1000).toFixed(3) + ' km)</div>' +
     '<div class="g">' + svStripSvg(s, pts, 1100) + '</div><table><thead><tr><th>क्र.</th><th>चैनेज</th><th>तक</th><th>प्रकार / विवरण</th><th>ओर</th><th>आकार / टिप्पणी</th><th>GPS</th></tr></thead><tbody>' + (rows || '<tr><td colspan="7">कोई बिंदु नहीं</td></tr>') + '</tbody></table>' +
     (tr.length ? '<div style="max-width:620px;margin-top:12px;page-break-inside:avoid">' + svTrackSvg(tr, pts, 620, 380) + '</div>' : '') +
     '<script>setTimeout(function(){window.print()},400)<\/script></body></html>');
@@ -11437,7 +11437,6 @@ var _ps = { doc: null, img: null, tag: null, origDate: '', origTime: '', timer: 
 // मुहर/GPS सिर्फ़ फोटो पर: "दस्तावेज़" के रूप में जोड़ा चित्र, या आकलन/बॉन्ड आदि श्रेणी का स्कैन — फोटो नहीं
 function _psIsPhoto(d) {
   if (/"doc"\s*:\s*1/.test(String(d.Photo_Meta || ''))) return false;
-  if (_psTag(d)) return true;
   var c = String(d.Category_No || d['Cat\nNo.'] || '').trim();
   return !c || c === '7';
 }
@@ -16887,7 +16886,7 @@ function showProjRoadsList(pid) {
       '<td style="font-family:var(--font-en);">'+fmt(pr.Road_Sanctioned_Amt||pr['Road_Sanctioned\nAmount (₹)']||0)+'</td>'+
       '<td style="font-size:11px;">'+(pr.Road_Start_Date||'—')+'</td>'+
       '<td style="font-size:11px;">'+(pr.Road_End_Date||'—')+'</td>'+
-      '<td>'+badge(pr.Road_Status||'')+'</td>'+
+      '<td>'+prStatusCell(pr)+'</td>'+
       '<td><div class="act-btns">'+
         (prid?'<button class="act-btn edit" title="संपादित करें" onclick="openEditProjRoad(\''+pride+'\')">✏</button>':'')+
         (prid?'<button class="act-btn del" title="हटाएं" onclick="deleteProjRoad(\''+pride+'\',\''+rne+'\')">🗑</button>':'')+
@@ -17282,6 +17281,25 @@ function getWorkTypeCode(wtype) {
 }
 
 // ── Road Status ──────────────────────────────────────────────
+// परियोजना की एक सड़क: "काम पूर्ण" / "फिर चालू" — पूर्ण सड़क परियोजना में रहती है, सड़क सूची में Running नहीं दिखती
+function prStatusCell(pr, pdp) {
+  var id = String(pr.PR_ID || ''), dn = pr.Road_Status === 'Completed';
+  return '<span data-prst="' + svEsc(id) + '" data-pdp="' + (pdp ? 1 : '') + '">' + (pdp ? _pdpBadge(pr.Road_Status || '') : badge(pr.Road_Status || '')) +
+    (id ? '<br><button class="btn-sm" style="margin-top:5px;padding:2px 9px;font-size:11px;' + (dn ? '' : 'background:#16a34a;color:#fff;border-color:#16a34a;') + '" onclick="toggleProjRoadDone(this)">' + (dn ? '↩ फिर चालू' : '✓ काम पूर्ण') + '</button>' : '') + '</span>';
+}
+function toggleProjRoadDone(btn) {
+  var prid = btn.closest('[data-prst]').dataset.prst;
+  var pr = (D.projRoads || []).find(function (x) { return String(x.PR_ID) === prid; }); if (!pr) return;
+  var st = pr.Road_Status === 'Completed' ? 'Running' : 'Completed';
+  btn.disabled = true;
+  google.script.run.withSuccessHandler(function (r) {
+    if (!r || !r.success) { btn.disabled = false; showToast('❌ ' + ((r && r.msg) || 'नहीं बदला')); return; }
+    pr.Road_Status = st;
+    document.querySelectorAll('[data-prst]').forEach(function (s) { if (s.dataset.prst === prid) s.outerHTML = prStatusCell(pr, !!s.dataset.pdp); });
+    renderRoads();
+    showToast(st === 'Completed' ? '✅ इस सड़क का काम पूर्ण' : '↩ काम फिर चालू');
+  }).withFailureHandler(function (e) { btn.disabled = false; showToast('❌ ' + (e.message || e)); }).setProjRoadStatus(prid, st);
+}
 function getRoadStatusHtml(rid, rname) {
   var rname_esc = rname.replace(/'/g, "\\'");
 

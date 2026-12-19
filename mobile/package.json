@@ -15,7 +15,8 @@
     "@capacitor/core": "^6.2.0",
     "@capacitor/filesystem": "^6.0.4",
     "@capacitor/share": "^6.0.4",
-    "leaflet": "^1.9.4"
+    "leaflet": "^1.9.4",
+    "pdfjs-dist": "^3.11.174"
   },
   "devDependencies": {
     "@capacitor/cli": "^6.2.0"

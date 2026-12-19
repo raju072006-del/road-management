@@ -1,1 +1,1 @@
-window.RMS_CONFIG = {"version":"1.0.0-mxrouw3z","api":"https://pwd.rajsharmak.com"};
+window.RMS_CONFIG = {"version":"1.0.0-mxu3s6sh","api":"https://pwd.rajsharmak.com"};

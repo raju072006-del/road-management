@@ -3210,6 +3210,26 @@ function updateProjectRoad(data) {
   return { success: false, msg: 'PR_ID नहीं मिला: ' + data.prId };
 }
 
+// परियोजना की एक सड़क का काम पूर्ण / फिर चालू (पैच कार्य आदि में सड़कें अलग-अलग समय पूरी होती हैं)।
+// पूर्ण सड़क परियोजना में दिखती रहती है, पर सड़क सूची में उस पर "काम चालू" नहीं दिखता।
+function setProjRoadStatus(prId, status) {
+  if (['Completed', 'Running', 'Pending'].indexOf(status) < 0) return { success: false, msg: 'स्थिति सही नहीं' };
+  const sheet = SBApp.getActiveSpreadsheet().getSheetByName('3B_Project_Roads');
+  if (!sheet) return { success: false, msg: '3B_Project_Roads Sheet नहीं मिली' };
+  const vals = sheet.getDataRange().getValues();
+  const hdr  = vals[0].map(h => String(h).trim());
+  const idC = hdr.indexOf('PR_ID'), stC = hdr.indexOf('Road_Status');
+  if (idC < 0 || stC < 0) return { success: false, msg: 'Road_Status कॉलम नहीं मिला' };
+  for (let r = 1; r < vals.length; r++) {
+    if (String(vals[r][idC]).trim() !== String(prId).trim()) continue;
+    sheet.getRange(r + 1, stC + 1).setValue(status);
+    SBApp.flush();
+    CacheService.getScriptCache().removeAll([CACHE_KEY_P, CACHE_KEY_S]);
+    return { success: true };
+  }
+  return { success: false, msg: 'PR_ID नहीं मिला: ' + prId };
+}
+
 // ── Project Doc Settings ─────────────────────────────────────
 function saveProjectDocSettings(projectId, catNos) {
   const ss    = SBApp.getActiveSpreadsheet();
